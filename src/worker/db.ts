@@ -9,6 +9,11 @@ export interface DbEnv {
 /** 1 人が持てる量の上限 (無料枠と、壊れたクライアントからサーバーを守る)。 */
 export const LIMITS = { clothes: 500, outfits: 5000, itemsPerOutfit: 12 } as const;
 
+export interface Profile {
+  handle: string;
+  agreedVersion: number;
+}
+
 export interface Passkey {
   userId: string;
   publicKey: Uint8Array<ArrayBuffer>;
@@ -181,14 +186,61 @@ export class Store {
 
   /** アカウントと全データを消す。 */
   async deleteUser(userId: string) {
-    await this.#db.batch(
-      ["outfit_items", "outfits", "clothes", "logins", "passkeys"]
-        .map((t) => this.#db.prepare(`DELETE FROM ${t} WHERE user_id = ?`).bind(userId))
-        .concat([this.#db.prepare("DELETE FROM users WHERE id = ?").bind(userId)]),
+    // 自分の行と、自分の夢に他人が付けた行 (スタンプ・通報) を、夢より先に消す
+    const dreamRows = ["stamps", "reports"].map((t) =>
+      this.#db
+        .prepare(
+          `DELETE FROM ${t} WHERE user_id = ? OR dream_id IN (SELECT id FROM dreams WHERE user_id = ?)`,
+        )
+        .bind(userId, userId),
     );
+    const ownRows = [
+      "actions",
+      "dreams",
+      "profiles",
+      "outfit_items",
+      "outfits",
+      "clothes",
+      "logins",
+      "passkeys",
+    ].map((t) => this.#db.prepare(`DELETE FROM ${t} WHERE user_id = ?`).bind(userId));
+    await this.#db.batch([
+      ...dreamRows,
+      this.#db.prepare("DELETE FROM mutes WHERE user_id = ? OR muted_user = ?").bind(userId, userId),
+      ...ownRows,
+      this.#db.prepare("DELETE FROM users WHERE id = ?").bind(userId),
+    ]);
   }
 
   // ---- 利用者のデータ (全部 user_id で絞る) ----
+
+  async getProfile(userId: string): Promise<Profile | null> {
+    const row = await this.#db
+      .prepare("SELECT handle, agreed_version FROM profiles WHERE user_id = ?")
+      .bind(userId)
+      .first<{ handle: string; agreed_version: number }>();
+    return row === null ? null : { handle: row.handle, agreedVersion: row.agreed_version };
+  }
+
+  /** プロフィールがなければ作る。ユーザー名が他人と重なって作れなければ null。 */
+  async ensureProfile(userId: string, handle: string, now: number): Promise<Profile | null> {
+    await this.#db
+      .prepare(
+        "INSERT OR IGNORE INTO profiles (user_id, handle, agreed_version, created_at) VALUES (?, ?, 0, ?)",
+      )
+      .bind(userId, handle, now)
+      .run();
+    return this.getProfile(userId);
+  }
+
+  /** 同意した規約の版を書く。プロフィールがなければ false。 */
+  async agree(userId: string, version: number): Promise<boolean> {
+    const r = await this.#db
+      .prepare("UPDATE profiles SET agreed_version = ? WHERE user_id = ?")
+      .bind(version, userId)
+      .run();
+    return r.meta.changes > 0;
+  }
 
   async listClothes(userId: string): Promise<Clothing[]> {
     const { results } = await this.#db
