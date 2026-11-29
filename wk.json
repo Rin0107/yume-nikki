@@ -1,7 +1,9 @@
 {
   "stack": "web-db",
   "idea": "00503-yume-nikki",
-  "egress_allow": [],
+  "egress_allow": [
+    "api.open-meteo.com"
+  ],
   "deny_packages": [
     "@supabase/supabase-js",
     "firebase",
