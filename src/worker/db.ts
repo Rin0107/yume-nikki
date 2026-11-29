@@ -7,11 +7,32 @@ export interface DbEnv {
 }
 
 /** 1 人が持てる量の上限 (無料枠と、壊れたクライアントからサーバーを守る)。 */
-export const LIMITS = { clothes: 500, outfits: 5000, itemsPerOutfit: 12 } as const;
+export const LIMITS = { clothes: 500, outfits: 5000, itemsPerOutfit: 12, dreams: 5000 } as const;
 
 export interface Profile {
   handle: string;
   agreedVersion: number;
+}
+
+export interface Dream {
+  id: string;
+  body: string;
+  dreamtOn: string;
+  isPublic: boolean;
+  createdAt: number;
+  updatedAt: number;
+}
+
+export interface NewDream {
+  id: string;
+  body: string;
+  dreamtOn: string;
+  isPublic: boolean;
+}
+
+export interface DreamPatch {
+  body?: string | undefined;
+  isPublic?: boolean | undefined;
 }
 
 export interface Passkey {
@@ -65,6 +86,26 @@ export function toBytes(v: unknown): Uint8Array<ArrayBuffer> {
   if (v instanceof ArrayBuffer) return new Uint8Array(v);
   if (Array.isArray(v)) return Uint8Array.from(v as number[]);
   throw new Error("BLOB でない");
+}
+
+interface DreamRow {
+  id: string;
+  body: string;
+  dreamt_on: string;
+  is_public: number;
+  created_at: number;
+  updated_at: number;
+}
+
+function toDream(r: DreamRow): Dream {
+  return {
+    id: r.id,
+    body: r.body,
+    dreamtOn: r.dreamt_on,
+    isPublic: r.is_public === 1,
+    createdAt: r.created_at,
+    updatedAt: r.updated_at,
+  };
 }
 
 interface ClothingRow {
@@ -242,6 +283,62 @@ export class Store {
     return r.meta.changes > 0;
   }
 
+  /** 夢を足す。上限に達していれば "limit"。 */
+  async addDream(userId: string, d: NewDream, now: number): Promise<"ok" | "limit"> {
+    if ((await this.#count("dreams", userId)) >= LIMITS.dreams) return "limit";
+    await this.#db
+      .prepare(
+        "INSERT INTO dreams (id, user_id, body, dreamt_on, is_public, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
+      )
+      .bind(d.id, userId, d.body, d.dreamtOn, d.isPublic ? 1 : 0, now, now)
+      .run();
+    return "ok";
+  }
+
+  /** 自分の夢を、見た日の新しい順 (同じ日は書いた順の新しい順) で。 */
+  async listDreams(userId: string, limit: number): Promise<Dream[]> {
+    const { results } = await this.#db
+      .prepare(
+        "SELECT id, body, dreamt_on, is_public, created_at, updated_at FROM dreams WHERE user_id = ? ORDER BY dreamt_on DESC, created_at DESC, id DESC LIMIT ?",
+      )
+      .bind(userId, limit)
+      .all<DreamRow>();
+    return results.map(toDream);
+  }
+
+  async updateDream(userId: string, id: string, p: DreamPatch, now: number): Promise<boolean> {
+    const isPublic = p.isPublic === undefined ? null : p.isPublic ? 1 : 0;
+    const r = await this.#db
+      .prepare(
+        "UPDATE dreams SET body = coalesce(?, body), is_public = coalesce(?, is_public), updated_at = ? WHERE id = ? AND user_id = ?",
+      )
+      .bind(p.body ?? null, isPublic, now, id, userId)
+      .run();
+    return r.meta.changes > 0;
+  }
+
+  /** 自分の夢と、それに付いたスタンプ・通報を消す。 */
+  async deleteDream(userId: string, id: string): Promise<boolean> {
+    const res = await this.#db.batch([
+      ...["stamps", "reports"].map((t) =>
+        this.#db
+          .prepare(`DELETE FROM ${t} WHERE dream_id = (SELECT id FROM dreams WHERE id = ? AND user_id = ?)`)
+          .bind(id, userId),
+      ),
+      this.#db.prepare("DELETE FROM dreams WHERE id = ? AND user_id = ?").bind(id, userId),
+    ]);
+    return (res[2] as D1Result).meta.changes > 0;
+  }
+
+  /** 時刻より後に書いた夢の数 (回数の上限のため)。 */
+  async countDreamsSince(userId: string, since: number): Promise<number> {
+    const row = await this.#db
+      .prepare("SELECT count(*) AS n FROM dreams WHERE user_id = ? AND created_at > ?")
+      .bind(userId, since)
+      .first<{ n: number }>();
+    return (row as { n: number }).n;
+  }
+
   async listClothes(userId: string): Promise<Clothing[]> {
     const { results } = await this.#db
       .prepare(
@@ -378,7 +475,7 @@ export class Store {
     }));
   }
 
-  async #count(table: "clothes" | "outfits", userId: string): Promise<number> {
+  async #count(table: "clothes" | "outfits" | "dreams", userId: string): Promise<number> {
     const row = await this.#db
       .prepare(`SELECT count(*) AS n FROM ${table} WHERE user_id = ?`)
       .bind(userId)
