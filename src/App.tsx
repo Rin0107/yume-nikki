@@ -18,7 +18,6 @@ export function App() {
   const [version, setVersion] = useState(0);
   const [error, setError] = useState("");
   const check = () => {
-    setState("loading");
     api.me().then(
       () =>
         api.profile().then(
