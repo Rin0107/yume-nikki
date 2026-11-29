@@ -29,6 +29,8 @@ npm run e2e      # ブラウザでの検査 (wrangler dev と手元の D1、仮�
 npm run bundle   # 配る形 (dist/ と bundle/worker.js)。wk deploy が使う
 ```
 
+アイコンは node tools/make-icons.mjs で作る。
+
 Cloudflare Workers と D1 で動いています。
 
 ---
