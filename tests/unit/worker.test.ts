@@ -12,6 +12,7 @@ vi.mock("@simplewebauthn/server", () => sw);
 import { MAX_BODY_BYTES, readJson } from "../../src/worker/api";
 import { LIMITS } from "../../src/worker/db";
 import worker, { route, type Env } from "../../src/worker/index";
+import { TERMS_VERSION } from "../../src/terms";
 import { fakeEnv } from "./fake-d1";
 
 const ORIGIN = "https://closet.example.workers.dev";
@@ -186,6 +187,29 @@ describe("ログイン", () => {
     expect(
       (await call("POST", "/api/auth/register/options", { body: "{", type: "application/json" })).res.status,
     ).toBe(400);
+  });
+});
+
+describe("夢", () => {
+  test("Spec_OwnerOnly: ほかの人の夢は直せない・消せない・見えない (404)", async () => {
+    const a = await signUp();
+    const b = await signUp();
+    for (const cookie of [a, b])
+      await call("POST", "/api/agree", { cookie, body: { version: TERMS_VERSION } });
+    const id = (
+      await call("POST", "/api/dreams", {
+        cookie: a,
+        body: { body: "空を泳いだ", dreamtOn: "2026-11-28", isPublic: false },
+      })
+    ).body.id as string;
+    expect(
+      (await call("PATCH", `/api/dreams/${id}`, { cookie: b, body: { isPublic: true } })).res.status,
+    ).toBe(404);
+    expect((await call("DELETE", `/api/dreams/${id}`, { cookie: b })).res.status).toBe(404);
+    expect((await call("GET", "/api/dreams", { cookie: b })).body).toEqual({ dreams: [] });
+    const mine = (await call("GET", "/api/dreams", { cookie: a })).body.dreams as Record<string, unknown>[];
+    expect(mine).toHaveLength(1);
+    expect(mine[0]).toMatchObject({ id, body: "空を泳いだ", isPublic: false });
   });
 });
 

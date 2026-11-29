@@ -24,23 +24,25 @@
 
 ## API
 
-| 方法         | 道                           | 中身                                                                                               |
-| ------------ | ---------------------------- | -------------------------------------------------------------------------------------------------- |
-| POST         | `/api/auth/register/options` | `{displayName?}` → `{challengeId, options}`                                                        |
-| POST         | `/api/auth/register/verify`  | `{challengeId, response}` → Cookie                                                                 |
-| POST         | `/api/auth/login/options`    | → `{challengeId, options}`                                                                         |
-| POST         | `/api/auth/login/verify`     | `{challengeId, response}` → Cookie                                                                 |
-| POST         | `/api/auth/logout`           | Cookie を消す                                                                                      |
-| GET          | `/api/me`                    | `{signedIn: true}` か 401                                                                          |
-| DELETE       | `/api/account`               | アカウントと全データを消す                                                                         |
-| GET          | `/api/profile`               | `{handle, agreedVersion, termsVersion}` (なければランダムなユーザー名で作る。利用者 ID は返さない) |
-| POST         | `/api/agree`                 | `{version}` (今の規約の版だけ) → `{ok: true}`                                                      |
-| GET/POST     | `/api/clothes`               | 一覧 (写真なし) / `{kind, warmth, label, photo(base64)}`                                           |
-| GET          | `/api/clothes/:id/photo`     | 写真 (本人だけ、no-store)                                                                          |
-| PATCH/DELETE | `/api/clothes/:id`           | `{kind?, warmth?, label?}` / 消す                                                                  |
-| GET/POST     | `/api/outfits`               | `?limit=` / `{wornOn, itemIds, tempMax, tempMin, humidity, precip}`                                |
-| DELETE       | `/api/outfits/:id`           | 消す                                                                                               |
-| GET          | `/api/export`                | 服 (写真つき) とコーデの JSON                                                                      |
+| 方法         | 道                           | 中身                                                                                                      |
+| ------------ | ---------------------------- | --------------------------------------------------------------------------------------------------------- |
+| POST         | `/api/auth/register/options` | `{displayName?}` → `{challengeId, options}`                                                               |
+| POST         | `/api/auth/register/verify`  | `{challengeId, response}` → Cookie                                                                        |
+| POST         | `/api/auth/login/options`    | → `{challengeId, options}`                                                                                |
+| POST         | `/api/auth/login/verify`     | `{challengeId, response}` → Cookie                                                                        |
+| POST         | `/api/auth/logout`           | Cookie を消す                                                                                             |
+| GET          | `/api/me`                    | `{signedIn: true}` か 401                                                                                 |
+| DELETE       | `/api/account`               | アカウントと全データを消す                                                                                |
+| GET          | `/api/profile`               | `{handle, agreedVersion, termsVersion}` (なければランダムなユーザー名で作る。利用者 ID は返さない)        |
+| POST         | `/api/agree`                 | `{version}` (今の規約の版だけ) → `{ok: true}`                                                             |
+| GET/POST     | `/api/dreams`                | 一覧 / `{body(1〜500 字), dreamtOn, isPublic}` (同意が要る・個人が分かることは 400・1 時間に 30 件で 429) |
+| PATCH/DELETE | `/api/dreams/:id`            | `{body?, isPublic?}` (同意と個人情報の検査は同じ) / 消す (付いたスタンプ・通報も)                         |
+| GET/POST     | `/api/clothes`               | 一覧 (写真なし) / `{kind, warmth, label, photo(base64)}`                                                  |
+| GET          | `/api/clothes/:id/photo`     | 写真 (本人だけ、no-store)                                                                                 |
+| PATCH/DELETE | `/api/clothes/:id`           | `{kind?, warmth?, label?}` / 消す                                                                         |
+| GET/POST     | `/api/outfits`               | `?limit=` / `{wornOn, itemIds, tempMax, tempMin, humidity, precip}`                                       |
+| DELETE       | `/api/outfits/:id`           | 消す                                                                                                      |
+| GET          | `/api/export`                | 服 (写真つき) とコーデの JSON                                                                             |
 
 GET 以外は `Origin` が `env.ORIGIN` と同じときだけ。応答は `Cache-Control: private, no-store`。
 
