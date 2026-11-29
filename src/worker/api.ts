@@ -2,7 +2,9 @@
 // 決まり: D1 には直接触れない (src/worker/db.ts の Store だけを使う。scripts/db-guard.mjs)。入力は全部 zod で検査し、大きさの上限をかける。
 // 利用者 ID は index.ts がセッションから決めて渡す。クライアントから受け取らない。
 import { z } from "zod";
-import { LIMITS, type Store } from "./db";
+import { randomHandle } from "../handle";
+import { TERMS_VERSION } from "../terms";
+import { LIMITS, type Profile, type Store } from "./db";
 import { checkPhoto } from "./photo";
 import { randomId } from "./session";
 
@@ -87,9 +89,31 @@ type Handler = (c: Ctx) => Promise<Response>;
 
 export const DEFAULT_OUTFITS = 60;
 
+/** 自分のプロフィール。なければランダムなユーザー名で作る (他人と重なれば選び直す。8 回とも重なれば 500)。 */
+export async function profileOf(c: Ctx): Promise<Profile> {
+  const have = await c.store.getProfile(c.userId);
+  if (have !== null) return have;
+  for (let i = 0; i < 8; i++) {
+    const p = await c.store.ensureProfile(c.userId, randomHandle(), c.now);
+    if (p !== null) return p;
+  }
+  throw new Error("ユーザー名を作れなかった");
+}
+
+const AgreeInput = z.object({ version: z.literal(TERMS_VERSION) });
+
 /** 機能はここに足す。ハンドラーは Store の関数を呼ぶだけ (利用者 ID は c.userId)。 */
 export const ROUTES = new Map<string, Handler>(
   Object.entries({
+    // 利用者 ID は返さない (ユーザー名と同意の版だけ)
+    "GET profile": async (c) => json({ ...(await profileOf(c)), termsVersion: TERMS_VERSION }),
+    "POST agree": async (c) => {
+      const p = AgreeInput.safeParse(await readJson(c.req));
+      if (!p.success) return bad("同意の形が違う");
+      await profileOf(c);
+      await c.store.agree(c.userId, TERMS_VERSION);
+      return json({ ok: true });
+    },
     "GET clothes": async (c) => json({ clothes: await c.store.listClothes(c.userId) }),
     "POST clothes": async (c) => {
       const p = NewClothingInput.safeParse(await readJson(c.req));
