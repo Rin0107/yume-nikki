@@ -16,6 +16,7 @@ beforeEach(() => {
   calls = [];
   routes = {
     me: () => [200, { signedIn: true }],
+    profile: () => [200, { handle: "ねむいアザラシ", agreedVersion: 1, termsVersion: 1 }],
     "auth/logout": () => [200, { ok: true }],
     account: () => [200, { ok: true }],
   };
