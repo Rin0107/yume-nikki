@@ -28,7 +28,8 @@ export function sunTimes(day: string, lat: number, lon: number): { rise: number;
     0.00148 * Math.sin(3 * g);
   const phi = lat * RAD;
   const ha =
-    Math.acos(Math.cos(90.833 * RAD) / (Math.cos(phi) * Math.cos(decl)) - Math.tan(phi) * Math.tan(decl)) / RAD;
+    Math.acos(Math.cos(90.833 * RAD) / (Math.cos(phi) * Math.cos(decl)) - Math.tan(phi) * Math.tan(decl)) /
+    RAD;
   const rise = 720 - 4 * (lon + ha) - eq;
   const set = 720 - 4 * (lon - ha) - eq;
   return { rise: base + rise * 60_000, set: base + set * 60_000 };
