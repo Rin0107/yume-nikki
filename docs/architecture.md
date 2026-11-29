@@ -5,9 +5,7 @@
 ## ドメインの言葉
 
 - **服** (clothing): 写真・種類 (top / bottom / outer / dress / shoes / accessory)・暖かさ (1〜5)・名前
-- **コーデ** (outfit): ある日に着た服の組と、その日の最高/最低気温・湿度・降水量
-- **おすすめ**: 今日の天気から要る暖かさの合計を決め、手持ちの服から一番近い組を選ぶ (`src/recommend.ts`)
-- **似た日**: 平均気温 ±2℃・湿度 ±15% の過去のコーデ
+- **コーデ** (outfit): ある日に着た服の組 (雛形の残り。サーバーの API だけ)
 
 ## 層と依存の向き
 
@@ -20,10 +18,9 @@
   - `photo.ts` (守り) — 写真の検査 (WebP/JPEG・300KB・Exif/XMP/IPTC なし)
   - `security.ts` (守り) — 守りのヘッダー
 - 画面 (`src/`)
-  - 決まり (純粋な関数): `recommend.ts`・`weather.ts`・`shrink.ts` の `fitSize`/`encodeSmall`
   - 通信: `client.ts` (zod で答えを検査)・`passkey.ts` (@simplewebauthn/browser)
-  - 端末の保存: `storage.ts` (選んだ市だけ)
-  - UI: `App.tsx`
+  - 端末の保存: `storage.ts` (今は何も保存しない)
+  - UI: `App.tsx` (外へは通信しない。自分の origin の `/api/` だけ)
 
 ## API
 
@@ -51,7 +48,6 @@ GET 以外は `Origin` が `env.ORIGIN` と同じときだけ。応答は `Cache
 
 - `spec/Access.tla` の `OwnerOnly` — `tests/unit/db.test.ts`・`worker.test.ts` の `Spec_OwnerOnly`
 - `spec/Access.tla` の `NoExpiredAccess` — `tests/unit/db.test.ts` の `Spec_NoExpiredAccess`
-- `spec/recommend.smt2` — `tests/unit/recommend.test.ts` の PBT (寒いほど下がらない)
 
 ## 配り方
 
