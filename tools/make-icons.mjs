@@ -2,6 +2,7 @@
 // 依存なし (node:zlib と node:fs だけ)。使い方: node tools/make-icons.mjs
 import { Buffer } from "node:buffer";
 import { writeFileSync } from "node:fs";
+import { fileURLToPath, URL } from "node:url";
 import { deflateSync } from "node:zlib";
 
 const CRC_TABLE = new Uint32Array(256);
@@ -93,5 +94,8 @@ export function drawIcon(n) {
 }
 
 for (const n of [180, 192, 512]) {
-  writeFileSync(new URL(`../public/icons/icon-${n}.png`, import.meta.url), encodePng(n, drawIcon(n)));
+  writeFileSync(
+    fileURLToPath(new URL(`../public/icons/icon-${n}.png`, import.meta.url)),
+    encodePng(n, drawIcon(n)),
+  );
 }
