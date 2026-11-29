@@ -1,6 +1,7 @@
 // 最小の画面 (雛形)。見た目は docs/design-system.md を決めてから作り直す。
 import { useEffect, useState } from "react";
 import { api } from "./client";
+import { LegalLinks } from "./Legal";
 import { login, register } from "./passkey";
 
 export function today(d = new Date()): string {
@@ -44,6 +45,7 @@ function Welcome({ onIn }: { onIn: () => void }) {
         パスキーでログイン
       </button>
       {error && <p role="alert">{error}</p>}
+      <LegalLinks />
     </main>
   );
 }
