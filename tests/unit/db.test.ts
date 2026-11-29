@@ -220,9 +220,28 @@ describe("服とコーデ", () => {
       await s.addClothing(u, shirt(`${u}1`), NOW);
       await s.addOutfit(u, day(`${u}o`, [`${u}1`]), NOW);
       await s.putLogin(u, `h${u}`, NOW + 1, NOW);
+      await s.ensureProfile(u, `name-${u}`, NOW);
+      d1.db.exec(`INSERT INTO dreams VALUES ('${u}d', '${u}', '夢', '2026-11-26', 0, 0, 0, 0)`);
+      d1.db.exec(`INSERT INTO stamps VALUES ('${u}d', '${u}', 'seen', 0)`);
+      d1.db.exec(`INSERT INTO reports VALUES ('${u}d', '${u}', 0)`);
+      d1.db.exec(`INSERT INTO mutes VALUES ('${u}', '${u}', 0)`);
+      d1.db.exec(`INSERT INTO actions VALUES ('${u}', 'stamp', 0)`);
     }
     await s.deleteUser("a");
-    for (const t of ["users", "passkeys", "logins", "clothes", "outfits", "outfit_items"]) {
+    for (const t of [
+      "users",
+      "passkeys",
+      "logins",
+      "clothes",
+      "outfits",
+      "outfit_items",
+      "profiles",
+      "dreams",
+      "stamps",
+      "reports",
+      "mutes",
+      "actions",
+    ]) {
       const col = t === "users" ? "id" : "user_id";
       expect(d1.rows(`SELECT * FROM ${t} WHERE ${col} = 'a'`)).toHaveLength(0);
       expect(d1.rows(`SELECT * FROM ${t} WHERE ${col} = 'b'`)).toHaveLength(1);
