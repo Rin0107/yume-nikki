@@ -3,6 +3,7 @@
 // 利用者 ID は index.ts がセッションから決めて渡す。クライアントから受け取らない。
 import { z } from "zod";
 import { randomHandle } from "../handle";
+import { findPersonalInfo } from "../pii";
 import { TERMS_VERSION } from "../terms";
 import { LIMITS, type Profile, type Store } from "./db";
 import { checkPhoto } from "./photo";
@@ -30,6 +31,20 @@ export const NewClothingInput = z.object({
 export const ClothingPatchInput = z
   .object({ kind: z.enum(KINDS).optional(), warmth: Warmth.optional(), label: Label.optional() })
   .refine((p) => p.kind !== undefined || p.warmth !== undefined || p.label !== undefined);
+
+export const MAX_DREAM_CHARS = 500;
+export const DREAMS_PER_HOUR = 30;
+const DreamBody = z.string().trim().min(1).max(MAX_DREAM_CHARS);
+
+export const NewDreamInput = z.object({
+  body: DreamBody,
+  dreamtOn: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  isPublic: z.boolean(),
+});
+
+export const DreamPatchInput = z
+  .object({ body: DreamBody.optional(), isPublic: z.boolean().optional() })
+  .refine((p) => p.body !== undefined || p.isPublic !== undefined);
 
 export const NewOutfitInput = z
   .object({
@@ -100,6 +115,16 @@ export async function profileOf(c: Ctx): Promise<Profile> {
   throw new Error("ユーザー名を作れなかった");
 }
 
+/** 書く前の検査: 規約に同意していなければ 403、個人が分かることがあれば 400。通れば null。 */
+async function guardWrite(c: Ctx, body: string | undefined): Promise<Response | null> {
+  if ((await profileOf(c)).agreedVersion < TERMS_VERSION) return json({ error: "規約に同意していない" }, 403);
+  if (body !== undefined) {
+    const kind = findPersonalInfo(body);
+    if (kind !== null) return bad(`個人が分かること (${kind}) は書けない`);
+  }
+  return null;
+}
+
 const AgreeInput = z.object({ version: z.literal(TERMS_VERSION) });
 
 /** 機能はここに足す。ハンドラーは Store の関数を呼ぶだけ (利用者 ID は c.userId)。 */
@@ -114,6 +139,27 @@ export const ROUTES = new Map<string, Handler>(
       await c.store.agree(c.userId, TERMS_VERSION);
       return json({ ok: true });
     },
+    "GET dreams": async (c) => json({ dreams: await c.store.listDreams(c.userId, LIMITS.dreams) }),
+    "POST dreams": async (c) => {
+      const p = NewDreamInput.safeParse(await readJson(c.req));
+      if (!p.success) return bad("夢の形が違う");
+      const denied = await guardWrite(c, p.data.body);
+      if (denied !== null) return denied;
+      if ((await c.store.countDreamsSince(c.userId, c.now - 3_600_000)) >= DREAMS_PER_HOUR)
+        return json({ error: "少し時間をおいてから" }, 429);
+      const id = randomId(16);
+      const r = await c.store.addDream(c.userId, { id, ...p.data }, c.now);
+      return r === "limit" ? bad(`夢は ${LIMITS.dreams} 件まで`) : json({ id }, 201);
+    },
+    "PATCH dreams/:id": async (c) => {
+      const p = DreamPatchInput.safeParse(await readJson(c.req));
+      if (!p.success) return bad("夢の形が違う");
+      const denied = await guardWrite(c, p.data.body);
+      if (denied !== null) return denied;
+      return (await c.store.updateDream(c.userId, c.id, p.data, c.now)) ? json({ ok: true }) : notFound();
+    },
+    "DELETE dreams/:id": async (c) =>
+      (await c.store.deleteDream(c.userId, c.id)) ? json({ ok: true }) : notFound(),
     "GET clothes": async (c) => json({ clothes: await c.store.listClothes(c.userId) }),
     "POST clothes": async (c) => {
       const p = NewClothingInput.safeParse(await readJson(c.req));
