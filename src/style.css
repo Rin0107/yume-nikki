@@ -10,3 +10,16 @@ main {
   margin: 0 auto;
   padding: 1rem;
 }
+.sheet {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  max-height: 85vh;
+  overflow: auto;
+  border-radius: 20px 20px 0 0;
+  padding: 1rem 1rem calc(1rem + env(safe-area-inset-bottom));
+  background: Canvas;
+  color: CanvasText;
+  box-shadow: 0 -4px 24px rgb(0 0 0 / 0.2);
+}
