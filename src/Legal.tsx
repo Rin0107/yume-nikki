@@ -1,5 +1,5 @@
 // 利用規約とプライバシーポリシー (持ち主の最重要の指定: 画面からいつでも読める)。
-import { useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 
 type Doc = "利用規約" | "プライバシーポリシー";
 
@@ -79,10 +79,26 @@ function Privacy() {
 }
 
 function Sheet({ title, onClose, children }: { title: Doc; onClose: () => void; children: ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const closeRef = useRef(onClose);
+  closeRef.current = onClose;
+  // 開いたら焦点をシートの中へ。Esc で閉じ、閉じたら押したボタンへ焦点を戻す
+  useEffect(() => {
+    const back = document.activeElement as HTMLElement | null;
+    ref.current?.focus();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") closeRef.current();
+    };
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      back?.focus();
+    };
+  }, []);
   return (
-    // 幕を押せば閉じる (シートの中を押したときは閉じない)。キーボードでは「閉じる」を使う
+    // 幕を押せば閉じる (シートの中を押したときは閉じない)。キーボードでは Esc か「閉じる」
     <div className="veil" onClick={(e) => e.target === e.currentTarget && onClose()}>
-      <div role="dialog" aria-modal="true" aria-label={title} className="sheet">
+      <div ref={ref} tabIndex={-1} role="dialog" aria-modal="true" aria-label={title} className="sheet">
         <div className="grab" aria-hidden="true" />
         <h2>{title}</h2>
         {children}
