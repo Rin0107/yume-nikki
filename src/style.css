@@ -179,6 +179,21 @@ select {
   font-size: var(--fs-s);
   color: var(--sub);
 }
+/* 名前の行の右の「その他」(…)。字だけのボタン */
+.meta > button {
+  background: none;
+  border: 0;
+  padding: 0 var(--sp-1);
+  font-size: var(--fs-m);
+  color: var(--sub);
+  cursor: pointer;
+}
+/* 流れの夢の文は主役 (15px 以上) */
+article.item > p {
+  margin: var(--sp-0) 0 0;
+  font-size: var(--fs-l);
+  line-height: var(--lh);
+}
 .badge {
   font-size: var(--fs-xs);
   padding: 0 var(--sp-1);
@@ -281,12 +296,55 @@ select {
   margin: 0 auto;
   z-index: 10;
 }
+/* 夢をなおすシートの中: 見た日の小さな字、書く欄は少し低く、消すは下の真ん中の字のボタン */
+.sheet .day {
+  font-size: var(--fs-xs);
+  color: var(--sub);
+}
+.sheet .well {
+  min-height: 6rem;
+  resize: none;
+}
+.sheet > .danger {
+  align-self: center;
+  background: none;
+  border: 0;
+  padding: var(--sp-0);
+  font-size: var(--fs-s);
+  text-decoration: underline;
+  cursor: pointer;
+}
 .grab {
   width: 36px;
   height: 4px;
   border-radius: var(--r-pill);
   background: var(--cardline);
   align-self: center;
+}
+/* アカウントのシートのユーザー名。押すとその場で入力欄と「保存」になる */
+.sheet > .name {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-1);
+  font-size: var(--fs-l);
+  font-weight: 700;
+}
+.sheet > button.name {
+  background: none;
+  border: 0;
+  padding: var(--sp-1) 0;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.sheet > form.name .btn {
+  width: auto;
+}
+.sheet > form.name [role="alert"] {
+  flex-basis: 100%;
+}
+.sheet > form.name {
+  flex-wrap: wrap;
 }
 .rows {
   display: flex;
@@ -296,7 +354,8 @@ select {
   border: 1px solid var(--cardline);
 }
 .rows > button,
-.rows > a {
+.rows > a,
+.rows > label {
   display: flex;
   justify-content: space-between;
   text-align: left;
@@ -443,4 +502,15 @@ select {
 }
 .links > * {
   flex: 1;
+}
+/* アカウントのシートの「地域」: 行の右に小さな選ぶ欄 */
+.rows > label {
+  align-items: center;
+  cursor: default;
+}
+.rows > label .field {
+  width: auto;
+  padding: var(--sp-0) var(--sp-1);
+  color: inherit;
+  font: inherit;
 }
