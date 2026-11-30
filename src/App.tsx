@@ -1,9 +1,34 @@
 // 最小の画面 (雛形)。見た目は docs/design-system.md を決めてから作り直す。
 import { useEffect, useState } from "react";
+import { loadRegion, REGION_CHANGED } from "./Account";
 import { api, type Profile } from "./client";
 import { Home } from "./Home";
 import { LegalLinks } from "./Legal";
 import { login, register } from "./passkey";
+import { regionById } from "./regions";
+import { sky } from "./sun";
+
+const THEME_COLOR = { night: "#11131F", dawn: "#262946" } as const;
+
+/** 夜と夜明けの空の色。<html data-sky> と theme-color を、地域の日の出・日の入りで決める。1 分ごとと、地域を変えたときに計算し直す */
+function useSky() {
+  useEffect(() => {
+    const paint = () => {
+      const s = sky(Date.now(), regionById(loadRegion()));
+      document.documentElement.dataset.sky = s;
+      document.head
+        .querySelector<HTMLMetaElement>('meta[name="theme-color"]')
+        ?.setAttribute("content", THEME_COLOR[s]);
+    };
+    paint();
+    const timer = setInterval(paint, 60_000);
+    window.addEventListener(REGION_CHANGED, paint);
+    return () => {
+      clearInterval(timer);
+      window.removeEventListener(REGION_CHANGED, paint);
+    };
+  }, []);
+}
 
 export function today(d = new Date()): string {
   const p = (n: number) => String(n).padStart(2, "0");
@@ -19,6 +44,7 @@ export function App() {
   const [version, setVersion] = useState(0);
   const [profile, setProfile] = useState<Profile | null>(null);
   const [error, setError] = useState("");
+  useSky();
   const check = () => {
     api.me().then(
       () =>

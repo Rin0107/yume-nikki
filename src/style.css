@@ -354,7 +354,8 @@ article.item > p {
   border: 1px solid var(--cardline);
 }
 .rows > button,
-.rows > a {
+.rows > a,
+.rows > label {
   display: flex;
   justify-content: space-between;
   text-align: left;
@@ -501,4 +502,15 @@ article.item > p {
 }
 .links > * {
   flex: 1;
+}
+/* アカウントのシートの「地域」: 行の右に小さな選ぶ欄 */
+.rows > label {
+  align-items: center;
+  cursor: default;
+}
+.rows > label .field {
+  width: auto;
+  padding: var(--sp-0) var(--sp-1);
+  color: inherit;
+  font: inherit;
 }

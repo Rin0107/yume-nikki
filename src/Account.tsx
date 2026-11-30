@@ -1,7 +1,15 @@
 // アカウントのシート。日記の右上の丸 (ユーザー名の頭の字) から開く。言葉は一般的な名前だけ (補足の説明文は置かない)。
 import { useState, type FormEvent } from "react";
+import { z } from "zod";
 import { api, ApiError, type Profile } from "./client";
 import { LegalLinks } from "./Legal";
+import { REGIONS } from "./regions";
+import { load, save } from "./storage";
+
+/** 地域 (日の出の計算のため)。端末の中だけに置き、サーバーには送らない (DATA.md) */
+export const loadRegion = () => load("region", z.string(), "tokyo");
+/** 地域を変えたときに window に流す知らせ。App の useSky が空の色を計算し直す */
+export const REGION_CHANGED = "yume-nikki:region";
 
 export function AccountSheet({
   profile,
@@ -15,6 +23,12 @@ export function AccountSheet({
   onProfile: (p: Profile) => void;
 }) {
   const [error, setError] = useState(false);
+  const [region, setRegion] = useState(loadRegion);
+  const changeRegion = (id: string) => {
+    setRegion(id);
+    save("region", id);
+    window.dispatchEvent(new Event(REGION_CHANGED));
+  };
   const logout = () => api.logout().then(onOut, onOut);
   // 削除の失敗は握りつぶさない (消えたと思わせない)。ログインが切れていたとき (401) だけ、はじめの画面に戻る
   const remove = () => {
@@ -32,6 +46,21 @@ export function AccountSheet({
         <div className="grab" aria-hidden="true" />
         <Handle profile={profile} onProfile={onProfile} />
         <div className="rows">
+          <label>
+            地域
+            <select
+              aria-label="地域"
+              className="field"
+              value={region}
+              onChange={(e) => changeRegion(e.target.value)}
+            >
+              {REGIONS.map((r) => (
+                <option key={r.id} value={r.id}>
+                  {r.name}
+                </option>
+              ))}
+            </select>
+          </label>
           <a href="/api/export" download="yume-nikki.json">
             データをダウンロード
           </a>
