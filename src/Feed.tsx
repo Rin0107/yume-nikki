@@ -13,10 +13,11 @@ export function Feed({ onOut }: { onOut: () => void }) {
     if (e instanceof ApiError && e.status === 401) onOut();
     else setError(e instanceof Error ? e.message : "失敗した");
   });
-  // 開いたときに読む
+  // 開いたときと、ミュートしたあとに読む
+  const [load, setLoad] = useState(0);
   useEffect(() => {
     api.feed().then(setDreams, (e: unknown) => fail(e));
-  }, []);
+  }, [load]);
   // 開いた時刻で「何分前」を数える (描くたびに時計を読まない)
   const [now] = useState(() => Date.now());
   // 「その他」を開いている夢 (一度に 1 つだけ)
@@ -27,7 +28,7 @@ export function Feed({ onOut }: { onOut: () => void }) {
   };
   const muted = () => {
     setMenu(null);
-    api.feed().then(setDreams, (e: unknown) => fail(e));
+    setLoad((n) => n + 1);
   };
   return (
     <section aria-label="みんなの夢">
