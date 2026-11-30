@@ -95,10 +95,10 @@ export function LegalLinks() {
   const close = () => setOpen(null);
   return (
     <>
-      <button type="button" onClick={() => setOpen("利用規約")}>
+      <button type="button" className="btn-sub" onClick={() => setOpen("利用規約")}>
         利用規約
       </button>
-      <button type="button" onClick={() => setOpen("プライバシーポリシー")}>
+      <button type="button" className="btn-sub" onClick={() => setOpen("プライバシーポリシー")}>
         プライバシーポリシー
       </button>
       {open && (
