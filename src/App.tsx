@@ -132,7 +132,7 @@ function Welcome({ onIn }: { onIn: () => void }) {
       <h1>夢日記</h1>
       <p>起きてすぐの夢の断片を、10 秒で残す</p>
       {/* パスキーに名前を付けさせない (持ち主の指定、2026-11-26)。端末の一覧にはアプリの名前で出る */}
-      <button type="button" className="btn" onClick={run(() => register("yume-nikki"))}>
+      <button type="button" className="btn" onClick={run(() => register("夢日記"))}>
         はじめる
       </button>
       <button type="button" className="btn-sub" onClick={run(login)}>

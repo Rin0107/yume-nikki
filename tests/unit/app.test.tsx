@@ -88,7 +88,7 @@ describe("ログインの前", () => {
     expect(el.querySelector("main input")).toBeNull();
     routes.me = () => [200, { signedIn: true }];
     await click(button(el, "はじめる"));
-    expect(pk.register).toHaveBeenCalledWith("yume-nikki");
+    expect(pk.register).toHaveBeenCalledWith("夢日記");
     expect(el.querySelector('section[aria-label="書く"]')).not.toBeNull();
   });
 

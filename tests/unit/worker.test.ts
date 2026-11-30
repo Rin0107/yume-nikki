@@ -141,7 +141,7 @@ describe("ログイン", () => {
   test("表示名がなければアプリの名前", async () => {
     await call("POST", "/api/auth/register/options", { body: {} });
     expect((sw.generateRegistrationOptions.mock.calls as unknown[][]).at(-1)?.[0]).toMatchObject({
-      userName: "yume-nikki",
+      userName: "夢日記",
     });
   });
 
