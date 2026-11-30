@@ -1,25 +1,428 @@
+/* 見本: ideas_wakuwaku/00503-yume-nikki/ui-mock.html の案 D「夜と夜明け」。docs/design-system.md と合わせる */
+:root,
+:root[data-sky="night"] {
+  --bg: #11131f;
+  --text: #e3e5f1;
+  --sub: #8d92ac;
+  --acc: #f0b48a;
+  --accink: #11131f;
+  --sheet: #1c1f31;
+  --card: rgba(227, 229, 241, 0.06);
+  --cardline: rgba(227, 229, 241, 0.11);
+  --chip: rgba(227, 229, 241, 0.08);
+}
+:root[data-sky="dawn"] {
+  --bg: linear-gradient(180deg, #262946 0%, #4a3f63 38%, #9a6577 72%, #d9906f 100%);
+  --text: #fff4ec;
+  --sub: #f1d3c6;
+  --acc: #ffddb8;
+  --accink: #3a2a3f;
+  --sheet: #4a3b57;
+  --card: rgba(255, 244, 236, 0.13);
+  --cardline: rgba(255, 244, 236, 0.2);
+  --chip: rgba(255, 244, 236, 0.16);
+}
 :root {
-  color-scheme: light dark;
-  font-family: system-ui, sans-serif;
+  color-scheme: dark;
+  font-family: "Hiragino Maru Gothic ProN", "Zen Maru Gothic", system-ui, sans-serif;
+  --danger: #f29b8f;
+  --veil: rgba(6, 7, 14, 0.55);
+  --r-well: 20px;
+  --r-card: 18px;
+  --r-btn: 16px;
+  --r-sheet: 22px;
+  --r-field: 12px;
+  --r-pill: 99px;
+  --fs-xs: 0.6875rem;
+  --fs-s: 0.75rem;
+  --fs-m: 0.875rem;
+  --fs-l: 1.125rem;
+  --sp-0: 0.25rem;
+  --sp-1: 0.5rem;
+  --sp-2: 0.75rem;
+  --sp-3: 1rem;
+  --lh: 1.75;
 }
 body {
+  background: var(--bg);
+  background-attachment: fixed;
+  color: var(--text);
+  min-height: 100dvh;
   margin: 0;
+  font-size: var(--fs-m);
+  line-height: var(--lh);
 }
 main {
   max-width: 40rem;
   margin: 0 auto;
-  padding: 1rem;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  padding: calc(var(--sp-2) + env(safe-area-inset-top)) calc(var(--sp-3) + env(safe-area-inset-right))
+    calc(4.5rem + env(safe-area-inset-bottom)) calc(var(--sp-3) + env(safe-area-inset-left));
+}
+a {
+  color: var(--acc);
+}
+button,
+input,
+textarea,
+select {
+  font: inherit;
+  color: inherit;
+}
+:focus-visible {
+  outline: 2px solid var(--acc);
+  outline-offset: 2px;
+}
+
+/* 上の段 */
+.sky {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: var(--fs-s);
+  color: var(--sub);
+  letter-spacing: 0.06em;
+}
+.big {
+  font-size: var(--fs-l);
+  font-weight: 500;
+  line-height: 1.6;
+  margin: 0;
+}
+
+/* 書く */
+.well {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 8rem;
+  border-radius: var(--r-well);
+  background: var(--card);
+  border: 1px solid var(--cardline);
+  padding: var(--sp-3);
+  font-size: var(--fs-m);
+  line-height: var(--lh);
+  resize: vertical;
+}
+.well::placeholder {
+  color: var(--sub);
+}
+.toggle {
+  display: flex;
+  gap: var(--sp-1);
+  font-size: var(--fs-s);
+}
+.toggle button {
+  padding: var(--sp-0) var(--sp-2);
+  border-radius: var(--r-pill);
+  border: 1px solid var(--cardline);
+  background: transparent;
+  cursor: pointer;
+}
+.toggle button[aria-pressed="true"] {
+  background: var(--acc);
+  color: var(--accink);
+  border-color: var(--acc);
+}
+.btn {
+  box-sizing: border-box;
+  width: 100%;
+  text-align: center;
+  background: var(--acc);
+  color: var(--accink);
+  border: 0;
+  border-radius: var(--r-btn);
+  padding: var(--sp-2);
+  font-size: var(--fs-m);
+  font-weight: 700;
+  cursor: pointer;
+}
+.btn-sub {
+  box-sizing: border-box;
+  width: 100%;
+  text-align: center;
+  background: transparent;
+  color: var(--text);
+  border: 1px solid var(--cardline);
+  border-radius: var(--r-btn);
+  padding: var(--sp-2);
+  font-size: var(--fs-m);
+  cursor: pointer;
+}
+.btn:disabled,
+.btn-sub:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+/* 夢のカード */
+.item {
+  box-sizing: border-box;
+  border-radius: var(--r-card);
+  padding: var(--sp-2) var(--sp-3);
+  background: var(--card);
+  border: 1px solid var(--cardline);
+  font-size: var(--fs-m);
+  line-height: var(--lh);
+}
+.tap {
+  cursor: pointer;
+  text-align: left;
+  width: 100%;
+}
+.meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: var(--fs-s);
+  color: var(--sub);
+}
+.badge {
+  font-size: var(--fs-xs);
+  padding: 0 var(--sp-1);
+  border-radius: var(--r-pill);
+  border: 1px solid var(--acc);
+  color: var(--acc);
+}
+
+/* スタンプ (目立たない: 夢の文が主役) */
+.stamps {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1px;
+  margin-top: var(--sp-0);
+  opacity: 0.7;
+}
+.stamps button,
+.stamps span {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 1px var(--sp-0);
+  border: 0;
+  border-radius: var(--r-pill);
+  background: transparent;
+  color: var(--sub);
+  font-size: var(--fs-xs);
+  cursor: pointer;
+}
+.stamps .hit,
+.stamps [aria-pressed="true"] {
+  color: var(--acc);
+}
+.stamps b {
+  font-weight: 400;
+  margin-left: 2px;
+  font-variant-numeric: tabular-nums;
+}
+.shelf {
+  display: flex;
+  gap: 2px;
+  margin-top: var(--sp-1);
+  padding: 3px;
+  border-radius: var(--r-pill);
+  background: var(--chip);
+  border: 1px solid var(--cardline);
+  width: max-content;
+}
+.shelf button {
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  font-size: var(--fs-l);
+  line-height: 1;
+  border-radius: 50%;
+  border: 1px solid transparent;
+  background: transparent;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.shelf button[aria-pressed="true"] {
+  background: var(--acc);
+  color: var(--accink);
+  border-color: var(--acc);
+}
+
+/* シート */
+.veil {
+  position: fixed;
+  inset: 0;
+  background: var(--veil);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  z-index: 10;
 }
 .sheet {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 40rem;
+  max-height: 85vh;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  padding: var(--sp-1) var(--sp-3) calc(var(--sp-3) + env(safe-area-inset-bottom));
+  border-radius: var(--r-sheet) var(--r-sheet) 0 0;
+  background: var(--sheet);
+  color: var(--text);
+}
+.grab {
+  width: 36px;
+  height: 4px;
+  border-radius: var(--r-pill);
+  background: var(--cardline);
+  align-self: center;
+}
+.rows {
+  display: flex;
+  flex-direction: column;
+  border-radius: var(--r-field);
+  overflow: hidden;
+  border: 1px solid var(--cardline);
+}
+.rows > button,
+.rows > a {
+  display: flex;
+  justify-content: space-between;
+  text-align: left;
+  font-size: var(--fs-m);
+  padding: var(--sp-2);
+  background: var(--chip);
+  color: inherit;
+  text-decoration: none;
+  border: 0;
+  border-bottom: 1px solid var(--cardline);
+  cursor: pointer;
+}
+.rows > :last-child {
+  border-bottom: 0;
+}
+.rows span {
+  color: var(--sub);
+}
+.danger,
+.rows .danger {
+  color: var(--danger);
+}
+.me {
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  font-size: var(--fs-s);
+  font-weight: 700;
+  border-radius: 50%;
+  border: 1px solid var(--acc);
+  background: var(--chip);
+  color: var(--acc);
+  cursor: pointer;
+}
+
+/* 下のタブ */
+.tabs {
   position: fixed;
   left: 0;
   right: 0;
   bottom: 0;
-  max-height: 85vh;
-  overflow: auto;
-  border-radius: 20px 20px 0 0;
-  padding: 1rem 1rem calc(1rem + env(safe-area-inset-bottom));
-  background: Canvas;
-  color: CanvasText;
-  box-shadow: 0 -4px 24px rgb(0 0 0 / 0.2);
+  display: flex;
+  justify-content: space-around;
+  padding: var(--sp-1) var(--sp-3) calc(var(--sp-1) + env(safe-area-inset-bottom));
+  background: var(--bg);
+  border-top: 1px solid var(--cardline);
+  font-size: var(--fs-s);
+  z-index: 5;
+}
+.tabs a,
+.tabs button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: var(--sp-0) var(--sp-2);
+  background: transparent;
+  border: 0;
+  color: var(--sub);
+  text-decoration: none;
+  cursor: pointer;
+}
+.tabs [aria-current="page"] {
+  color: var(--acc);
+}
+
+/* 入力欄とチェックの行 */
+.field {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-1);
+  width: 100%;
+  padding: var(--sp-1) var(--sp-2);
+  border-radius: var(--r-field);
+  background: var(--chip);
+  border: 1px solid var(--cardline);
+  font-size: var(--fs-m);
+}
+.field input:not([type="checkbox"]),
+.field textarea {
+  flex: 1;
+  min-width: 0;
+  background: transparent;
+  border: 0;
+  outline: none;
+}
+.field:focus-within {
+  border-color: var(--acc);
+}
+.field input[type="checkbox"] {
+  accent-color: var(--acc);
+}
+
+/* 状態 */
+.notice {
+  border-radius: var(--r-card);
+  padding: var(--sp-2) var(--sp-3);
+  background: var(--chip);
+  border: 1px solid var(--cardline);
+  font-size: var(--fs-m);
+}
+.notice[role="alert"] {
+  border-color: var(--danger);
+}
+.empty {
+  text-align: center;
+  color: var(--sub);
+  font-size: var(--fs-m);
+  padding: var(--sp-3);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .tap,
+  .btn,
+  .btn-sub {
+    transition: transform 0.1s ease-out;
+  }
+  .tap:active,
+  .btn:active,
+  .btn-sub:active {
+    transform: scale(0.99);
+  }
+  .pop {
+    animation: pop 0.35s ease-out;
+  }
+  @keyframes pop {
+    0% {
+      transform: scale(1);
+    }
+    40% {
+      transform: scale(1.18);
+    }
+    100% {
+      transform: scale(1);
+    }
+  }
 }
