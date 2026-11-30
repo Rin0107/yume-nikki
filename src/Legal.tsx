@@ -81,7 +81,6 @@ function Privacy() {
 function Sheet({ title, onClose, children }: { title: Doc; onClose: () => void; children: ReactNode }) {
   return (
     // 幕を押せば閉じる (シートの中を押したときは閉じない)。キーボードでは「閉じる」を使う
-    // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions
     <div className="veil" onClick={(e) => e.target === e.currentTarget && onClose()}>
       <div role="dialog" aria-modal="true" aria-label={title} className="sheet">
         <div className="grab" aria-hidden="true" />
