@@ -179,6 +179,15 @@ select {
   font-size: var(--fs-s);
   color: var(--sub);
 }
+/* 名前の行の右の「その他」(…)。字だけのボタン */
+.meta > button {
+  background: none;
+  border: 0;
+  padding: 0 var(--sp-1);
+  font-size: var(--fs-m);
+  color: var(--sub);
+  cursor: pointer;
+}
 /* 流れの夢の文は主役 (15px 以上) */
 article.item > p {
   margin: var(--sp-0) 0 0;

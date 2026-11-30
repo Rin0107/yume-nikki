@@ -19,6 +19,16 @@ export function Feed({ onOut }: { onOut: () => void }) {
   }, []);
   // 開いた時刻で「何分前」を数える (描くたびに時計を読まない)
   const [now] = useState(() => Date.now());
+  // 「その他」を開いている夢 (一度に 1 つだけ)
+  const [menu, setMenu] = useState<string | null>(null);
+  const reported = (id: string) => {
+    setMenu(null);
+    setDreams((all) => all?.filter((x) => x.id !== id) ?? all);
+  };
+  const muted = () => {
+    setMenu(null);
+    api.feed().then(setDreams, (e: unknown) => fail(e));
+  };
   return (
     <section aria-label="みんなの夢">
       <div className="sky">
@@ -43,16 +53,91 @@ export function Feed({ onOut }: { onOut: () => void }) {
               <span className="who">
                 {d.handle} · {relativeTime(d.createdAt, now)}
               </span>
+              <button
+                type="button"
+                aria-label="その他"
+                aria-expanded={menu === d.id}
+                onClick={() => setMenu((m) => (m === d.id ? null : d.id))}
+              >
+                …
+              </button>
             </div>
             <p>{d.body}</p>
             <Stamps
               dream={d}
               onChange={(next) => setDreams((all) => all?.map((x) => (x.id === next.id ? next : x)) ?? all)}
             />
+            {menu === d.id && (
+              <More
+                id={d.id}
+                onClose={() => setMenu(null)}
+                onReported={() => reported(d.id)}
+                onMuted={muted}
+              />
+            )}
           </article>
         ))
       )}
     </section>
+  );
+}
+
+/** 「その他」のシート。荒らし対策 (通報する・この人をミュート)。確かめてから送る。 */
+function More({
+  id,
+  onClose,
+  onReported,
+  onMuted,
+}: {
+  id: string;
+  onClose: () => void;
+  onReported: () => void;
+  onMuted: () => void;
+}) {
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  const send = (question: string, run: (id: string) => Promise<unknown>, done: () => void) => {
+    if (busy || !confirm(question)) return;
+    setError("");
+    setBusy(true);
+    run(id).then(done, (e: unknown) => {
+      setError(e instanceof Error ? e.message : "失敗した");
+      setBusy(false);
+    });
+  };
+  return (
+    <div role="group" aria-label="その他" className="sheet">
+      <div className="grab" aria-hidden="true" />
+      <div className="rows">
+        <button
+          type="button"
+          className="danger"
+          onClick={() =>
+            send(
+              "この夢を通報します。不快な内容や個人が分かることが書かれていたら通報してください",
+              api.report,
+              onReported,
+            )
+          }
+        >
+          通報する
+        </button>
+        <button
+          type="button"
+          onClick={() => send("この人の夢を、あなたの流れに出さないようにします", api.mute, onMuted)}
+        >
+          この人をミュート
+        </button>
+      </div>
+      {error && (
+        <p role="alert" className="notice">
+          {error}
+        </p>
+      )}
+      <button type="button" className="btn-sub" onClick={onClose}>
+        閉じる
+      </button>
+    </div>
   );
 }
 
