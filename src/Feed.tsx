@@ -16,7 +16,8 @@ export function Feed({ onOut }: { onOut: () => void }) {
     if (e instanceof ApiError && e.status === 401) onOut();
     else setError(e instanceof Error ? e.message : "失敗した");
   });
-  // 開いたときと、ミュートしたあとに読む
+  // 開いたときと、ミュートしたあとに読む。Home は今のタブだけを描くので、みんなの夢を開くたびにこの画面は作り直され、
+  // 公開したばかりの夢も先頭に出る。「もっと見る」で足した分も捨てて、最初の 50 件から読み直す
   const [load, setLoad] = useState(0);
   const [more, setMore] = useState(false);
   useEffect(() => {
