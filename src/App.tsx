@@ -56,7 +56,11 @@ export function App() {
       </main>
     );
   if (state === "agree") return <Agree version={version} onDone={() => setState("in")} />;
-  return state === "in" ? <Home profile={profile} onOut={() => setState("out")} /> : <Welcome onIn={check} />;
+  return state === "in" ? (
+    <Home profile={profile} onOut={() => setState("out")} onProfile={setProfile} />
+  ) : (
+    <Welcome onIn={check} />
+  );
 }
 
 function Agree({ version, onDone }: { version: number; onDone: () => void }) {

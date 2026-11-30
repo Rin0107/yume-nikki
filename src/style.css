@@ -321,6 +321,31 @@ article.item > p {
   background: var(--cardline);
   align-self: center;
 }
+/* アカウントのシートのユーザー名。押すとその場で入力欄と「保存」になる */
+.sheet > .name {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-1);
+  font-size: var(--fs-l);
+  font-weight: 700;
+}
+.sheet > button.name {
+  background: none;
+  border: 0;
+  padding: var(--sp-1) 0;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.sheet > form.name .btn {
+  width: auto;
+}
+.sheet > form.name [role="alert"] {
+  flex-basis: 100%;
+}
+.sheet > form.name {
+  flex-wrap: wrap;
+}
 .rows {
   display: flex;
   flex-direction: column;

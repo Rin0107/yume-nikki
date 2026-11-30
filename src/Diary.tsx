@@ -28,10 +28,12 @@ export function Diary({
   profile,
   onWrite,
   onOut,
+  onProfile,
 }: {
   profile: Profile | null;
   onWrite: () => void;
   onOut: () => void;
+  onProfile: (p: Profile) => void;
 }) {
   const [dreams, setDreams] = useState<Dream[] | null>(null);
   const [error, setError] = useState("");
@@ -121,7 +123,12 @@ export function Diary({
         />
       )}
       {account && profile && (
-        <AccountSheet profile={profile} onClose={() => setAccount(false)} onOut={onOut} />
+        <AccountSheet
+          profile={profile}
+          onClose={() => setAccount(false)}
+          onOut={onOut}
+          onProfile={onProfile}
+        />
       )}
     </section>
   );

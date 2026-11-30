@@ -1,5 +1,5 @@
 // アカウントのシート。日記の右上の丸 (ユーザー名の頭の字) から開く。言葉は一般的な名前だけ (補足の説明文は置かない)。
-import { useState } from "react";
+import { useState, type FormEvent } from "react";
 import { api, ApiError, type Profile } from "./client";
 import { LegalLinks } from "./Legal";
 
@@ -7,10 +7,12 @@ export function AccountSheet({
   profile,
   onClose,
   onOut,
+  onProfile,
 }: {
   profile: Profile;
   onClose: () => void;
   onOut: () => void;
+  onProfile: (p: Profile) => void;
 }) {
   const [error, setError] = useState(false);
   const logout = () => api.logout().then(onOut, onOut);
@@ -28,7 +30,7 @@ export function AccountSheet({
     <div className="veil" onClick={(e) => e.target === e.currentTarget && onClose()}>
       <div role="dialog" aria-modal="true" aria-label="アカウント" className="sheet">
         <div className="grab" aria-hidden="true" />
-        <span>{profile.handle}</span>
+        <Handle profile={profile} onProfile={onProfile} />
         <div className="rows">
           <a href="/api/export" download="yume-nikki.json">
             データをダウンロード
@@ -53,5 +55,69 @@ export function AccountSheet({
         </button>
       </div>
     </div>
+  );
+}
+
+/** ユーザー名。押すとその場で入力欄になり、送信で保存する。断られたら理由を出して入力欄のまま */
+function Handle({ profile, onProfile }: { profile: Profile; onProfile: (p: Profile) => void }) {
+  const [editing, setEditing] = useState(false);
+  const [value, setValue] = useState(profile.handle);
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  if (!editing)
+    return (
+      <button
+        type="button"
+        aria-label="ユーザー名を変える"
+        className="name"
+        onClick={() => {
+          setValue(profile.handle);
+          setError("");
+          setEditing(true);
+        }}
+      >
+        <span>{profile.handle}</span>
+      </button>
+    );
+  const save = (e: FormEvent) => {
+    e.preventDefault();
+    if (busy) return;
+    setError("");
+    setBusy(true);
+    api
+      .setHandle(value.trim())
+      .then(() => api.profile())
+      .then(
+        (p) => {
+          onProfile(p);
+          setEditing(false);
+          setBusy(false);
+        },
+        (err: unknown) => {
+          setError(err instanceof Error ? err.message : "失敗した");
+          setBusy(false);
+        },
+      );
+  };
+  return (
+    <form className="name" onSubmit={save}>
+      <input
+        className="field"
+        aria-label="ユーザー名"
+        maxLength={20}
+        // シートの中で押したその場で書けるように (持ち主の指定: タップしてその場で変える)
+        autoFocus
+        value={value}
+        onChange={(e) => setValue(e.target.value)}
+      />
+      <button type="submit" className="btn" disabled={busy}>
+        保存
+      </button>
+      {error && (
+        <span role="alert" className="notice">
+          {error}
+        </span>
+      )}
+    </form>
   );
 }
