@@ -1,13 +1,25 @@
 // D1 に触れてよいのはこのファイルだけ (scripts/db-guard.mjs が CI で止める)。守りの部分 (wakuwaku guard で書き換え禁止)。
 // 利用者のデータを読む・書く関数は全部 userId を受け取り、必ず `WHERE user_id = ?` を付ける (他人のデータを読めない・消せない)。
 // 利用者をまたいで引くのは、ログインの途中 (パスキーの ID・セッションの指紋から誰かを知る) だけ。
+import { STAMP_KINDS, type StampKind } from "../stamps";
 
 export interface DbEnv {
   DB: D1Database;
 }
 
 /** 1 人が持てる量の上限 (無料枠と、壊れたクライアントからサーバーを守る)。 */
-export const LIMITS = { clothes: 500, outfits: 5000, itemsPerOutfit: 12, dreams: 5000 } as const;
+export const LIMITS = { dreams: 5000, feed: 50, reportsToHide: 3, mutes: 1000 } as const;
+
+/** 新着の流れの 1 件。利用者 ID・公開の印・非表示の印は入れない。 */
+export interface PublicDream {
+  id: string;
+  body: string;
+  dreamtOn: string;
+  handle: string;
+  createdAt: number;
+  stamps: Record<string, number>;
+  mine: string[];
+}
 
 export interface Profile {
   handle: string;
@@ -47,39 +59,6 @@ export interface Challenge {
   pendingUser: string | null;
 }
 
-export interface Clothing {
-  id: string;
-  kind: string;
-  warmth: number;
-  label: string;
-  createdAt: number;
-}
-
-export interface NewClothing {
-  id: string;
-  kind: string;
-  warmth: number;
-  label: string;
-  photo: Uint8Array;
-  photoType: string;
-}
-
-export interface ClothingPatch {
-  kind?: string | undefined;
-  warmth?: number | undefined;
-  label?: string | undefined;
-}
-
-export interface Outfit {
-  id: string;
-  wornOn: string;
-  tempMax: number;
-  tempMin: number;
-  humidity: number;
-  precip: number;
-  itemIds: string[];
-}
-
 /** D1 の BLOB は、版によって ArrayBuffer・Uint8Array・数の配列で返る。どれでも Uint8Array にする。 */
 export function toBytes(v: unknown): Uint8Array<ArrayBuffer> {
   if (v instanceof Uint8Array) return new Uint8Array(v);
@@ -106,23 +85,6 @@ function toDream(r: DreamRow): Dream {
     createdAt: r.created_at,
     updatedAt: r.updated_at,
   };
-}
-
-interface ClothingRow {
-  id: string;
-  kind: string;
-  warmth: number;
-  label: string;
-  created_at: number;
-}
-
-interface OutfitRow {
-  id: string;
-  worn_on: string;
-  temp_max: number;
-  temp_min: number;
-  humidity: number;
-  precip: number;
 }
 
 export class Store {
@@ -235,16 +197,9 @@ export class Store {
         )
         .bind(userId, userId),
     );
-    const ownRows = [
-      "actions",
-      "dreams",
-      "profiles",
-      "outfit_items",
-      "outfits",
-      "clothes",
-      "logins",
-      "passkeys",
-    ].map((t) => this.#db.prepare(`DELETE FROM ${t} WHERE user_id = ?`).bind(userId));
+    const ownRows = ["actions", "dreams", "profiles", "logins", "passkeys"].map((t) =>
+      this.#db.prepare(`DELETE FROM ${t} WHERE user_id = ?`).bind(userId),
+    );
     await this.#db.batch([
       ...dreamRows,
       this.#db.prepare("DELETE FROM mutes WHERE user_id = ? OR muted_user = ?").bind(userId, userId),
@@ -330,6 +285,152 @@ export class Store {
     return (res[2] as D1Result).meta.changes > 0;
   }
 
+  // 利用者をまたぐ読み: 公開の夢だけ・持ち主の許可 2026-11-26。
+  // 出すのは本文・日付・ユーザー名とスタンプの数、viewer 自身が押したものだけ。利用者 ID・非公開の夢・誰が押したかは出さない。
+  /** 新着の流れ。公開で非表示でない夢を、before より前で新しい順に。viewer がミュートした人の夢は出さない。 */
+  async listPublic(viewerId: string, limit: number, before: number | null): Promise<PublicDream[]> {
+    const { results } = await this.#db
+      .prepare(
+        "SELECT d.id, d.body, d.dreamt_on, d.created_at, p.handle FROM dreams d JOIN profiles p ON p.user_id = d.user_id WHERE d.is_public = 1 AND d.hidden = 0 AND d.created_at < ? AND d.user_id NOT IN (SELECT muted_user FROM mutes WHERE user_id = ?) ORDER BY d.created_at DESC, d.id DESC LIMIT ?",
+      )
+      .bind(before ?? Number.MAX_SAFE_INTEGER, viewerId, limit)
+      .all<{ id: string; body: string; dreamt_on: string; created_at: number; handle: string }>();
+    if (results.length === 0) return [];
+    const ids = results.map((r) => r.id);
+    const marks = ids.map(() => "?").join(", ");
+    const counts = await this.#db
+      .prepare(
+        `SELECT dream_id, kind, count(*) AS n FROM stamps WHERE dream_id IN (${marks}) GROUP BY dream_id, kind`,
+      )
+      .bind(...ids)
+      .all<{ dream_id: string; kind: string; n: number }>();
+    const mine = await this.#db
+      .prepare(`SELECT dream_id, kind FROM stamps WHERE dream_id IN (${marks}) AND user_id = ?`)
+      .bind(...ids, viewerId)
+      .all<{ dream_id: string; kind: string }>();
+    return results.map((r) => {
+      const stamps: Record<string, number> = { seen: 0, scary: 0, odd: 0, nice: 0 };
+      for (const c of counts.results) if (c.dream_id === r.id && c.kind in stamps) stamps[c.kind] = c.n;
+      const pressed = new Set(mine.results.filter((m) => m.dream_id === r.id).map((m) => m.kind));
+      return {
+        id: r.id,
+        body: r.body,
+        dreamtOn: r.dreamt_on,
+        handle: r.handle,
+        createdAt: r.created_at,
+        stamps,
+        mine: STAMP_KINDS.filter((k) => pressed.has(k)),
+      };
+    });
+  }
+
+  /** 公開で非表示でない夢を通報する (同じ人の 2 回目は数えない)。通報が LIMITS.reportsToHide 人になれば非表示。夢がなければ false。 */
+  async report(userId: string, dreamId: string, now: number): Promise<boolean> {
+    const dream = await this.#db
+      .prepare("SELECT 1 FROM dreams WHERE id = ? AND is_public = 1 AND hidden = 0")
+      .bind(dreamId)
+      .first();
+    if (dream === null) return false;
+    await this.#db.batch([
+      this.#db
+        .prepare("INSERT OR IGNORE INTO reports (dream_id, user_id, created_at) VALUES (?, ?, ?)")
+        .bind(dreamId, userId, now),
+      this.#db
+        .prepare(
+          "UPDATE dreams SET hidden = 1 WHERE id = ? AND (SELECT count(*) FROM reports WHERE dream_id = ?) >= ?",
+        )
+        .bind(dreamId, dreamId, LIMITS.reportsToHide),
+    ]);
+    return true;
+  }
+
+  /** 公開の夢を書いた人を、自分の流れから見えなくする。誰をミュートしたかは書いた人に出さない。 */
+  /** ミュートが LIMITS.mutes 人に達していれば "limit"。 */
+  async mute(userId: string, dreamId: string, now: number): Promise<"ok" | "missing" | "self" | "limit"> {
+    const row = await this.#db
+      .prepare("SELECT user_id FROM dreams WHERE id = ? AND is_public = 1")
+      .bind(dreamId)
+      .first<{ user_id: string }>();
+    if (row === null) return "missing";
+    if (row.user_id === userId) return "self";
+    const have = await this.#db
+      .prepare("SELECT count(*) AS n FROM mutes WHERE user_id = ?")
+      .bind(userId)
+      .first<{ n: number }>();
+    if ((have as { n: number }).n >= LIMITS.mutes) return "limit";
+    await this.#db
+      .prepare("INSERT OR IGNORE INTO mutes (user_id, muted_user, created_at) VALUES (?, ?, ?)")
+      .bind(userId, row.user_id, now)
+      .run();
+    return "ok";
+  }
+
+  /** 自分がミュートした人のユーザー名 (ミュートした順)。利用者 ID は出さない。 */
+  async listMutes(userId: string): Promise<{ handle: string }[]> {
+    const { results } = await this.#db
+      .prepare(
+        "SELECT p.handle FROM mutes m JOIN profiles p ON p.user_id = m.muted_user WHERE m.user_id = ? ORDER BY m.created_at LIMIT ?",
+      )
+      .bind(userId, LIMITS.mutes)
+      .all<{ handle: string }>();
+    return results.map((r) => ({ handle: r.handle }));
+  }
+
+  /** 自分のミュートを、ユーザー名で外す。 */
+  async unmute(userId: string, handle: string) {
+    await this.#db
+      .prepare(
+        "DELETE FROM mutes WHERE user_id = ? AND muted_user = (SELECT user_id FROM profiles WHERE handle = ?)",
+      )
+      .bind(userId, handle)
+      .run();
+  }
+
+  /** 回数の上限のための記録。1 時間より古い自分の記録はここで掃除する。 */
+  async logAction(userId: string, action: string, now: number) {
+    await this.#db.batch([
+      this.#db
+        .prepare("INSERT INTO actions (user_id, action, created_at) VALUES (?, ?, ?)")
+        .bind(userId, action, now),
+      this.#db
+        .prepare("DELETE FROM actions WHERE user_id = ? AND created_at <= ?")
+        .bind(userId, now - 3_600_000),
+    ]);
+  }
+
+  /** 時刻より後の、自分のその操作の回数。 */
+  async countActionsSince(userId: string, action: string, since: number): Promise<number> {
+    const row = await this.#db
+      .prepare("SELECT count(*) AS n FROM actions WHERE user_id = ? AND action = ? AND created_at > ?")
+      .bind(userId, action, since)
+      .first<{ n: number }>();
+    return (row as { n: number }).n;
+  }
+
+  /** 公開で非表示でない夢に、自分のスタンプを付ける・外す。夢がなければ "missing"。 */
+  async toggleStamp(
+    userId: string,
+    dreamId: string,
+    kind: StampKind,
+    now: number,
+  ): Promise<"on" | "off" | "missing"> {
+    const dream = await this.#db
+      .prepare("SELECT 1 FROM dreams WHERE id = ? AND is_public = 1 AND hidden = 0")
+      .bind(dreamId)
+      .first();
+    if (dream === null) return "missing";
+    const removed = await this.#db
+      .prepare("DELETE FROM stamps WHERE dream_id = ? AND user_id = ? AND kind = ?")
+      .bind(dreamId, userId, kind)
+      .run();
+    if (removed.meta.changes > 0) return "off";
+    await this.#db
+      .prepare("INSERT INTO stamps (dream_id, user_id, kind, created_at) VALUES (?, ?, ?, ?)")
+      .bind(dreamId, userId, kind, now)
+      .run();
+    return "on";
+  }
+
   /** 時刻より後に書いた夢の数 (回数の上限のため)。 */
   async countDreamsSince(userId: string, since: number): Promise<number> {
     const row = await this.#db
@@ -339,143 +440,7 @@ export class Store {
     return (row as { n: number }).n;
   }
 
-  async listClothes(userId: string): Promise<Clothing[]> {
-    const { results } = await this.#db
-      .prepare(
-        "SELECT id, kind, warmth, label, created_at FROM clothes WHERE user_id = ? ORDER BY created_at, id",
-      )
-      .bind(userId)
-      .all<ClothingRow>();
-    return results.map((r) => ({
-      id: r.id,
-      kind: r.kind,
-      warmth: r.warmth,
-      label: r.label,
-      createdAt: r.created_at,
-    }));
-  }
-
-  /** 服を足す。上限に達していれば false。 */
-  async addClothing(userId: string, c: NewClothing, now: number): Promise<boolean> {
-    const n = await this.#count("clothes", userId);
-    if (n >= LIMITS.clothes) return false;
-    await this.#db
-      .prepare(
-        "INSERT INTO clothes (id, user_id, kind, warmth, label, photo, photo_type, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
-      )
-      .bind(c.id, userId, c.kind, c.warmth, c.label, c.photo, c.photoType, now)
-      .run();
-    return true;
-  }
-
-  async getPhoto(
-    userId: string,
-    id: string,
-  ): Promise<{ photo: Uint8Array<ArrayBuffer>; photoType: string } | null> {
-    const row = await this.#db
-      .prepare("SELECT photo, photo_type FROM clothes WHERE id = ? AND user_id = ?")
-      .bind(id, userId)
-      .first<{ photo: unknown; photo_type: string }>();
-    return row === null ? null : { photo: toBytes(row.photo), photoType: row.photo_type };
-  }
-
-  async updateClothing(userId: string, id: string, p: ClothingPatch): Promise<boolean> {
-    const r = await this.#db
-      .prepare(
-        "UPDATE clothes SET kind = coalesce(?, kind), warmth = coalesce(?, warmth), label = coalesce(?, label) WHERE id = ? AND user_id = ?",
-      )
-      .bind(p.kind ?? null, p.warmth ?? null, p.label ?? null, id, userId)
-      .run();
-    return r.meta.changes > 0;
-  }
-
-  async deleteClothing(userId: string, id: string): Promise<boolean> {
-    const res = await this.#db.batch([
-      this.#db.prepare("DELETE FROM outfit_items WHERE item_id = ? AND user_id = ?").bind(id, userId),
-      this.#db.prepare("DELETE FROM clothes WHERE id = ? AND user_id = ?").bind(id, userId),
-    ]);
-    return (res[1] as D1Result).meta.changes > 0;
-  }
-
-  async listOutfits(userId: string, limit: number): Promise<Outfit[]> {
-    const { results } = await this.#db
-      .prepare(
-        "SELECT id, worn_on, temp_max, temp_min, humidity, precip FROM outfits WHERE user_id = ? ORDER BY worn_on DESC, created_at DESC LIMIT ?",
-      )
-      .bind(userId, limit)
-      .all<OutfitRow>();
-    const items = await this.#db
-      .prepare("SELECT outfit_id, item_id FROM outfit_items WHERE user_id = ? ORDER BY item_id")
-      .bind(userId)
-      .all<{ outfit_id: string; item_id: string }>();
-    const byOutfit = new Map<string, string[]>();
-    for (const it of items.results)
-      byOutfit.set(it.outfit_id, [...(byOutfit.get(it.outfit_id) ?? []), it.item_id]);
-    return results.map((r) => ({
-      id: r.id,
-      wornOn: r.worn_on,
-      tempMax: r.temp_max,
-      tempMin: r.temp_min,
-      humidity: r.humidity,
-      precip: r.precip,
-      itemIds: byOutfit.get(r.id) ?? [],
-    }));
-  }
-
-  /** コーデを足す。上限なら "limit"、自分の服でない ID があれば "unknown-item"。 */
-  async addOutfit(userId: string, o: Outfit, now: number): Promise<"ok" | "limit" | "unknown-item"> {
-    if ((await this.#count("outfits", userId)) >= LIMITS.outfits) return "limit";
-    const marks = o.itemIds.map(() => "?").join(", ");
-    const own = await this.#db
-      .prepare(`SELECT count(*) AS n FROM clothes WHERE user_id = ? AND id IN (${marks})`)
-      .bind(userId, ...o.itemIds)
-      .first<{ n: number }>();
-    if ((own as { n: number }).n !== o.itemIds.length) return "unknown-item";
-    await this.#db.batch([
-      this.#db
-        .prepare(
-          "INSERT INTO outfits (id, user_id, worn_on, temp_max, temp_min, humidity, precip, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
-        )
-        .bind(o.id, userId, o.wornOn, o.tempMax, o.tempMin, o.humidity, o.precip, now),
-      ...o.itemIds.map((item) =>
-        this.#db
-          .prepare("INSERT INTO outfit_items (outfit_id, item_id, user_id) VALUES (?, ?, ?)")
-          .bind(o.id, item, userId),
-      ),
-    ]);
-    return "ok";
-  }
-
-  async deleteOutfit(userId: string, id: string): Promise<boolean> {
-    const res = await this.#db.batch([
-      this.#db.prepare("DELETE FROM outfit_items WHERE outfit_id = ? AND user_id = ?").bind(id, userId),
-      this.#db.prepare("DELETE FROM outfits WHERE id = ? AND user_id = ?").bind(id, userId),
-    ]);
-    return (res[1] as D1Result).meta.changes > 0;
-  }
-
-  /** 書き出し用に、自分の服を写真つきで全部。 */
-  async exportClothes(
-    userId: string,
-  ): Promise<(Clothing & { photo: Uint8Array<ArrayBuffer>; photoType: string })[]> {
-    const { results } = await this.#db
-      .prepare(
-        "SELECT id, kind, warmth, label, created_at, photo, photo_type FROM clothes WHERE user_id = ? ORDER BY created_at, id",
-      )
-      .bind(userId)
-      .all<ClothingRow & { photo: unknown; photo_type: string }>();
-    return results.map((r) => ({
-      id: r.id,
-      kind: r.kind,
-      warmth: r.warmth,
-      label: r.label,
-      createdAt: r.created_at,
-      photo: toBytes(r.photo),
-      photoType: r.photo_type,
-    }));
-  }
-
-  async #count(table: "clothes" | "outfits" | "dreams", userId: string): Promise<number> {
+  async #count(table: "dreams", userId: string): Promise<number> {
     const row = await this.#db
       .prepare(`SELECT count(*) AS n FROM ${table} WHERE user_id = ?`)
       .bind(userId)

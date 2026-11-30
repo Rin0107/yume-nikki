@@ -3,45 +3,43 @@
 // 利用者 ID は index.ts がセッションから決めて渡す。クライアントから受け取らない。
 import { z } from "zod";
 import { randomHandle } from "../handle";
+import { findPersonalInfo } from "../pii";
+import { STAMP_KINDS } from "../stamps";
 import { TERMS_VERSION } from "../terms";
 import { LIMITS, type Profile, type Store } from "./db";
-import { checkPhoto } from "./photo";
 import { randomId } from "./session";
 
 export const MAX_BODY_BYTES = 524_288; // 512KB
-/** 写真の base64 の長さの上限 (300KB を base64 にした長さ = ceil(307200 / 3) * 4) */
-export const MAX_PHOTO_BASE64 = 409_600;
 
-export const KINDS = ["top", "bottom", "outer", "dress", "shoes", "accessory"] as const;
 const Id = z.string().regex(/^[A-Za-z0-9_-]{1,64}$/);
-const Label = z.string().trim().max(40);
-const Warmth = z.number().int().min(1).max(5);
 
-export const NewClothingInput = z.object({
-  kind: z.enum(KINDS),
-  warmth: Warmth,
-  label: Label,
-  photo: z
-    .string()
-    .max(MAX_PHOTO_BASE64)
-    .regex(/^[A-Za-z0-9+/]+={0,2}$/),
+export const MAX_DREAM_CHARS = 500;
+export const DREAMS_PER_HOUR = 30;
+const DreamBody = z.string().trim().min(1).max(MAX_DREAM_CHARS);
+
+export const STAMPS_PER_HOUR = 120;
+const StampInput = z.object({ kind: z.enum(STAMP_KINDS) });
+const UnmuteInput = z.object({ handle: z.string().min(1).max(20) });
+export const REPORTS_PER_HOUR = 30;
+export const MUTES_PER_HOUR = 30;
+
+/** 1 時間あたりの回数の上限。超えていれば 429、通れば記録して null。 */
+async function throttle(c: Ctx, action: string, perHour: number): Promise<Response | null> {
+  if ((await c.store.countActionsSince(c.userId, action, c.now - 3_600_000)) >= perHour)
+    return json({ error: "少し時間をおいてから" }, 429);
+  await c.store.logAction(c.userId, action, c.now);
+  return null;
+}
+
+export const NewDreamInput = z.object({
+  body: DreamBody,
+  dreamtOn: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  isPublic: z.boolean(),
 });
 
-export const ClothingPatchInput = z
-  .object({ kind: z.enum(KINDS).optional(), warmth: Warmth.optional(), label: Label.optional() })
-  .refine((p) => p.kind !== undefined || p.warmth !== undefined || p.label !== undefined);
-
-export const NewOutfitInput = z
-  .object({
-    wornOn: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
-    itemIds: z.array(Id).min(1).max(LIMITS.itemsPerOutfit),
-    tempMax: z.number().min(-60).max(60),
-    tempMin: z.number().min(-60).max(60),
-    humidity: z.number().min(0).max(100),
-    precip: z.number().min(0).max(2000),
-  })
-  .refine((o) => o.tempMin <= o.tempMax)
-  .refine((o) => new Set(o.itemIds).size === o.itemIds.length);
+export const DreamPatchInput = z
+  .object({ body: DreamBody.optional(), isPublic: z.boolean().optional() })
+  .refine((p) => p.body !== undefined || p.isPublic !== undefined);
 
 export function json(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), {
@@ -66,17 +64,7 @@ export async function readJson(req: Request): Promise<unknown> {
   }
 }
 
-function fromBase64(s: string): Uint8Array {
-  return Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
-}
-
-function toBase64(b: Uint8Array): string {
-  let s = "";
-  for (const x of b) s += String.fromCharCode(x);
-  return btoa(s);
-}
-
-/** 道の形 (例: "GET clothes/:id/photo")。ID は :id に置きかえる。形の違う ID は null。 */
+/** 道の形 (例: "PATCH dreams/:id")。ID は :id に置きかえる。形の違う ID は null。 */
 export function routeKey(method: string, path: string): string | null {
   const [top, id, ...rest] = path.split("/");
   if (id === undefined) return `${method} ${top}`;
@@ -87,8 +75,6 @@ export function routeKey(method: string, path: string): string | null {
 type Ctx = { req: Request; id: string; store: Store; userId: string; now: number };
 type Handler = (c: Ctx) => Promise<Response>;
 
-export const DEFAULT_OUTFITS = 60;
-
 /** 自分のプロフィール。なければランダムなユーザー名で作る (他人と重なれば選び直す。8 回とも重なれば 500)。 */
 export async function profileOf(c: Ctx): Promise<Profile> {
   const have = await c.store.getProfile(c.userId);
@@ -98,6 +84,16 @@ export async function profileOf(c: Ctx): Promise<Profile> {
     if (p !== null) return p;
   }
   throw new Error("ユーザー名を作れなかった");
+}
+
+/** 書く前の検査: 規約に同意していなければ 403、個人が分かることがあれば 400。通れば null。 */
+async function guardWrite(c: Ctx, body: string | undefined): Promise<Response | null> {
+  if ((await profileOf(c)).agreedVersion < TERMS_VERSION) return json({ error: "規約に同意していない" }, 403);
+  if (body !== undefined) {
+    const kind = findPersonalInfo(body);
+    if (kind !== null) return bad(`個人が分かること (${kind}) は書けない`);
+  }
+  return null;
 }
 
 const AgreeInput = z.object({ version: z.literal(TERMS_VERSION) });
@@ -114,61 +110,78 @@ export const ROUTES = new Map<string, Handler>(
       await c.store.agree(c.userId, TERMS_VERSION);
       return json({ ok: true });
     },
-    "GET clothes": async (c) => json({ clothes: await c.store.listClothes(c.userId) }),
-    "POST clothes": async (c) => {
-      const p = NewClothingInput.safeParse(await readJson(c.req));
-      if (!p.success) return bad("服の形が違う");
-      const photo = fromBase64(p.data.photo);
-      const check = checkPhoto(photo);
-      if (!check.ok) return bad(check.reason);
+    "GET dreams": async (c) => json({ dreams: await c.store.listDreams(c.userId, LIMITS.dreams) }),
+    "POST dreams": async (c) => {
+      const p = NewDreamInput.safeParse(await readJson(c.req));
+      if (!p.success) return bad("夢の形が違う");
+      const denied = await guardWrite(c, p.data.body);
+      if (denied !== null) return denied;
+      if ((await c.store.countDreamsSince(c.userId, c.now - 3_600_000)) >= DREAMS_PER_HOUR)
+        return json({ error: "少し時間をおいてから" }, 429);
       const id = randomId(16);
-      const { kind, warmth, label } = p.data;
-      const ok = await c.store.addClothing(
-        c.userId,
-        { id, kind, warmth, label, photo, photoType: check.type },
-        c.now,
-      );
-      return ok ? json({ id }, 201) : bad(`服は ${LIMITS.clothes} 着まで`);
+      const r = await c.store.addDream(c.userId, { id, ...p.data }, c.now);
+      return r === "limit" ? bad(`夢は ${LIMITS.dreams} 件まで`) : json({ id }, 201);
     },
-    "GET clothes/:id/photo": async (c) => {
-      const p = await c.store.getPhoto(c.userId, c.id);
-      return p === null ? notFound() : new Response(p.photo, { headers: { "Content-Type": p.photoType } });
+    "PATCH dreams/:id": async (c) => {
+      const p = DreamPatchInput.safeParse(await readJson(c.req));
+      if (!p.success) return bad("夢の形が違う");
+      const denied = await guardWrite(c, p.data.body);
+      if (denied !== null) return denied;
+      return (await c.store.updateDream(c.userId, c.id, p.data, c.now)) ? json({ ok: true }) : notFound();
     },
-    "PATCH clothes/:id": async (c) => {
-      const p = ClothingPatchInput.safeParse(await readJson(c.req));
-      if (!p.success) return bad("変える中身の形が違う");
-      return (await c.store.updateClothing(c.userId, c.id, p.data)) ? json({ ok: true }) : notFound();
+    "DELETE dreams/:id": async (c) =>
+      (await c.store.deleteDream(c.userId, c.id)) ? json({ ok: true }) : notFound(),
+    // スタンプ: 公開の夢に、決まった 4 種類だけ。押すと付き、もう一度で外れる。1 時間に 120 回まで
+    "POST dreams/:id/stamps": async (c) => {
+      const p = StampInput.safeParse(await readJson(c.req));
+      if (!p.success) return bad("スタンプの形が違う");
+      const denied = await guardWrite(c, undefined);
+      if (denied !== null) return denied;
+      if ((await c.store.countActionsSince(c.userId, "stamp", c.now - 3_600_000)) >= STAMPS_PER_HOUR)
+        return json({ error: "少し時間をおいてから" }, 429);
+      await c.store.logAction(c.userId, "stamp", c.now);
+      const r = await c.store.toggleStamp(c.userId, c.id, p.data.kind, c.now);
+      return r === "missing" ? notFound() : json({ ok: true, on: r === "on" });
     },
-    "DELETE clothes/:id": async (c) =>
-      (await c.store.deleteClothing(c.userId, c.id)) ? json({ ok: true }) : notFound(),
-    "GET outfits": async (c) => {
-      // 数でない・範囲の外 (1〜1000) は既定の数
-      const n = Number(new URL(c.req.url).searchParams.get("limit"));
-      const limit = Number.isInteger(n) && n >= 1 && n <= 1000 ? n : DEFAULT_OUTFITS;
-      return json({ outfits: await c.store.listOutfits(c.userId, limit) });
+    // 通報: 公開の夢だけ。LIMITS.reportsToHide 人で非表示。誰が通報したかは書いた人に出さない
+    // 1 時間に REPORTS_PER_HOUR 回まで (一人で流れを一気に非表示にできないように)
+    "POST dreams/:id/report": async (c) => {
+      const limited = await throttle(c, "report", REPORTS_PER_HOUR);
+      if (limited !== null) return limited;
+      return (await c.store.report(c.userId, c.id, c.now)) ? json({ ok: true }) : notFound();
     },
-    "POST outfits": async (c) => {
-      const p = NewOutfitInput.safeParse(await readJson(c.req));
-      if (!p.success) return bad("コーデの形が違う");
-      const id = randomId(16);
-      const r = await c.store.addOutfit(c.userId, { id, ...p.data }, c.now);
-      if (r === "limit") return bad(`コーデは ${LIMITS.outfits} 件まで`);
-      if (r === "unknown-item") return bad("知らない服がある");
-      return json({ id }, 201);
+    // ミュート: その夢を書いた人を、自分の流れから見えなくする。1 時間に MUTES_PER_HOUR 回、全部で LIMITS.mutes 人まで
+    "POST dreams/:id/mute": async (c) => {
+      const limited = await throttle(c, "mute", MUTES_PER_HOUR);
+      if (limited !== null) return limited;
+      const r = await c.store.mute(c.userId, c.id, c.now);
+      if (r === "missing") return notFound();
+      if (r === "limit") return bad(`ミュートは ${LIMITS.mutes} 人まで`);
+      return r === "self" ? bad("自分はミュートできない") : json({ ok: true });
     },
-    "DELETE outfits/:id": async (c) =>
-      (await c.store.deleteOutfit(c.userId, c.id)) ? json({ ok: true }) : notFound(),
-    "GET export": async (c) => {
-      const clothes = (await c.store.exportClothes(c.userId)).map(({ photo, ...rest }) => ({
-        ...rest,
-        photo: toBase64(photo),
-      }));
-      return json({ clothes, outfits: await c.store.listOutfits(c.userId, LIMITS.outfits) });
+    "GET mutes": async (c) => json({ mutes: await c.store.listMutes(c.userId) }),
+    "DELETE mutes": async (c) => {
+      const p = UnmuteInput.safeParse(await readJson(c.req));
+      if (!p.success) return bad("ミュートの形が違う");
+      await c.store.unmute(c.userId, p.data.handle);
+      return json({ ok: true });
     },
+    // 新着の流れ: 公開の夢だけ (持ち主の許可 2026-11-26)。before は正の整数 (ミリ秒) のときだけ使う
+    "GET feed": async (c) => {
+      const raw = new URL(c.req.url).searchParams.get("before");
+      const before = raw !== null && /^[1-9]\d{0,15}$/.test(raw) ? Number(raw) : null;
+      return json({ dreams: await c.store.listPublic(c.userId, LIMITS.feed, before) });
+    },
+    // 自分のユーザー名と夢 (非公開も) だけ。ほかの人の夢・スタンプを押した人・通報・ミュートは入れない
+    "GET export": async (c) =>
+      json({
+        handle: (await profileOf(c)).handle,
+        dreams: await c.store.listDreams(c.userId, LIMITS.dreams),
+      }),
   } satisfies Record<string, Handler>),
 );
 
-/** /api/ の下の、ログインが要る道。path は "/api/" を外したもの (例: "clothes/abc/photo")。 */
+/** /api/ の下の、ログインが要る道。path は "/api/" を外したもの (例: "dreams/abc")。 */
 export async function handleApi(
   req: Request,
   path: string,
