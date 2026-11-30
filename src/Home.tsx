@@ -2,6 +2,7 @@
 import { useState } from "react";
 import { api, type Profile } from "./client";
 import { Diary } from "./Diary";
+import { Feed } from "./Feed";
 import { Write } from "./Write";
 
 type Screen = "write" | "diary" | "feed";
@@ -41,7 +42,7 @@ export function Home({ profile, onOut }: { profile: Profile | null; onOut: () =>
       </div>
       {screen === "write" && <Write />}
       {screen === "diary" && <Diary profile={profile} onWrite={() => setScreen("write")} onOut={onOut} />}
-      {screen === "feed" && <section aria-label="みんなの夢" />}
+      {screen === "feed" && <Feed onOut={onOut} />}
       <nav aria-label="画面" className="tabs">
         {TABS.map(([id, label]) => (
           <button

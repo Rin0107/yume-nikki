@@ -179,6 +179,12 @@ select {
   font-size: var(--fs-s);
   color: var(--sub);
 }
+/* 流れの夢の文は主役 (15px 以上) */
+article.item > p {
+  margin: var(--sp-0) 0 0;
+  font-size: var(--fs-l);
+  line-height: var(--lh);
+}
 .badge {
   font-size: var(--fs-xs);
   padding: 0 var(--sp-1);
