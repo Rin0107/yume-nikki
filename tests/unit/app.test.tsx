@@ -54,6 +54,14 @@ const click = async (el: Element | null | undefined) => {
 };
 const button = (root: HTMLElement, text: string) =>
   [...root.querySelectorAll("button")].find((b) => b.textContent === text);
+const sheet = (label: string) =>
+  document.querySelector<HTMLElement>(`[role="dialog"][aria-label="${label}"]`) as HTMLElement;
+/** 日記のタブを開き、右上の丸を押して、アカウントのシートを返す */
+async function account(el: HTMLElement): Promise<HTMLElement> {
+  await click(button(el.querySelector('nav[aria-label="画面"]') as HTMLElement, "日記"));
+  await click(el.querySelector('section[aria-label="日記"] button[aria-label="アカウント"]'));
+  return sheet("アカウント");
+}
 
 test("today は手元の日付 (YYYY-MM-DD)", () => {
   expect(today(new Date(2026, 0, 5))).toBe("2026-01-05");
@@ -80,8 +88,8 @@ describe("ログインの前", () => {
     expect(el.querySelector("main input")).toBeNull();
     routes.me = () => [200, { signedIn: true }];
     await click(button(el, "はじめる"));
-    expect(pk.register).toHaveBeenCalledWith("yume-nikki");
-    expect(el.querySelector("h1")?.textContent).toBe("夢日記");
+    expect(pk.register).toHaveBeenCalledWith("夢日記");
+    expect(el.querySelector('section[aria-label="書く"]')).not.toBeNull();
   });
 
   test("ログインに失敗すれば理由を出す", async () => {
@@ -96,50 +104,156 @@ describe("ログインの前", () => {
 });
 
 describe("ログインのあと", () => {
-  test("見出し「夢日記」とログアウトのボタンが出る", async () => {
+  test("書く の画面が出て、上の端にログアウトのボタンは置かない (アカウントのシートに移した)", async () => {
     const el = await render();
-    expect(el.querySelector("h1")?.textContent).toBe("夢日記");
-    expect(button(el, "ログアウト")).toBeDefined();
+    expect(el.querySelector('section[aria-label="書く"]')).not.toBeNull();
+    expect(button(el, "ログアウト")).toBeUndefined();
     expect(button(el, "はじめる")).toBeUndefined();
   });
 
   test("ログアウトで戻る (失敗しても)", async () => {
     let el = await render();
-    await click(button(el, "ログアウト"));
+    await click(button(await account(el), "ログアウト"));
     expect(calls).toContain("POST auth/logout");
     expect(button(el, "はじめる")).toBeDefined();
     document.body.replaceChildren();
     routes["auth/logout"] = () => [500, { error: "x" }];
     el = await render();
-    await click(button(el, "ログアウト"));
+    await click(button(await account(el), "ログアウト"));
     expect(button(el, "はじめる")).toBeDefined();
   });
 
-  test("アカウントを消す: 確かめてから消して戻る。やめれば消さない", async () => {
-    vi.stubGlobal(
-      "confirm",
-      vi.fn(() => false),
-    );
+  test("アカウントを削除: 確かめてから消して戻る。やめれば消さない", async () => {
+    const ask = vi.fn(() => false);
+    vi.stubGlobal("confirm", ask);
     let el = await render();
-    await click(button(el, "アカウントと全データを消す"));
+    await click(button(await account(el), "アカウントを削除"));
+    expect(ask).toHaveBeenCalledWith("アカウントと夢を全部消します。もとに戻せません");
     expect(calls).not.toContain("DELETE account");
     vi.stubGlobal(
       "confirm",
       vi.fn(() => true),
     );
-    await click(button(el, "アカウントと全データを消す"));
+    await click(button(sheet("アカウント"), "アカウントを削除"));
     expect(calls).toContain("DELETE account");
     expect(button(el, "はじめる")).toBeDefined();
     document.body.replaceChildren();
+    // 失敗したら戻らず、シートに知らせる (消えたと思わせない)
     routes.account = () => [500, { error: "x" }];
     el = await render();
-    await click(button(el, "アカウントと全データを消す"));
+    await click(button(await account(el), "アカウントを削除"));
+    expect(button(el, "はじめる")).toBeUndefined();
+    expect(sheet("アカウント").querySelector('[role="alert"]')?.textContent).toBe("削除できませんでした");
+    // もう一度押すと知らせを消してやり直し、ログインが切れていたら (401) はじめの画面に戻る
+    routes.account = () => [401, { error: "ログインしていない" }];
+    await click(button(sheet("アカウント"), "アカウントを削除"));
     expect(button(el, "はじめる")).toBeDefined();
   });
 
-  test("書き出しのリンク", async () => {
+  test("アカウントのシートは「閉じる」と幕で閉じ、シートの中を押しても閉じない", async () => {
     const el = await render();
-    const a = el.querySelector("a");
+    let s = await account(el);
+    await click(s.querySelector("span"));
+    expect(sheet("アカウント")).not.toBeNull();
+    await click(button(s, "閉じる"));
+    expect(sheet("アカウント")).toBeNull();
+    s = await account(el);
+    await click(s.parentElement);
+    expect(sheet("アカウント")).toBeNull();
+  });
+
+  test("ミュートしたユーザーは押しても今は何もしない", async () => {
+    const el = await render();
+    const s = await account(el);
+    const before = calls.length;
+    await click(button(s, "ミュートしたユーザー"));
+    expect(calls.length).toBe(before);
+    expect(sheet("アカウント")).not.toBeNull();
+  });
+
+  test("下のタブで 日記・みんなの夢 に切り替え、書く に戻る", async () => {
+    const el = await render();
+    const nav = el.querySelector('nav[aria-label="画面"]') as HTMLElement;
+    await click(button(nav, "日記"));
+    expect(el.querySelector('section[aria-label="日記"]')).not.toBeNull();
+    expect(el.querySelector('section[aria-label="書く"]')).toBeNull();
+    expect(button(nav, "日記")?.getAttribute("aria-current")).toBe("page");
+    expect(button(nav, "書く")?.hasAttribute("aria-current")).toBe(false);
+    await click(button(nav, "みんなの夢"));
+    expect(el.querySelector('section[aria-label="みんなの夢"]')).not.toBeNull();
+    await click(button(nav, "書く"));
+    expect(el.querySelector('section[aria-label="書く"]')).not.toBeNull();
+  });
+
+  test("日記は開くたびに読み直すので、書いたあと日記に戻ると新しい夢が出る (#155)", async () => {
+    const saved: { body: string; dreamtOn: string; isPublic: boolean }[] = [];
+    routes.dreams = (m, body) => {
+      if (m === "POST") {
+        saved.unshift(JSON.parse(body as string) as (typeof saved)[number]);
+        return [201, { id: `n${saved.length}` }];
+      }
+      return [
+        200,
+        { dreams: saved.map((d, i) => ({ id: `n${i}`, ...d, createdAt: 100 - i, updatedAt: 100 - i })) },
+      ];
+    };
+    const el = await render();
+    const nav = el.querySelector('nav[aria-label="画面"]') as HTMLElement;
+    await click(button(nav, "日記"));
+    expect(el.querySelector("button[data-dream]")).toBeNull();
+    await click(button(nav, "書く"));
+    const area = el.querySelector("textarea") as HTMLTextAreaElement;
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")?.set?.call(area, "雲の上の駅");
+      area.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    await click(button(el, "日記に残す"));
+    await click(button(nav, "日記"));
+    expect(calls.filter((c) => c === "GET dreams")).toHaveLength(2);
+    expect(el.querySelector("button[data-dream]")?.textContent).toContain("雲の上の駅");
+  });
+
+  test("書く: 空白だけなら送らない。送っている間は押せない。Error でない失敗は「失敗した」", async () => {
+    routes.dreams = () => [201, { id: "x" }];
+    const el = await render();
+    const area = el.querySelector("textarea") as HTMLTextAreaElement;
+    const put = async (t: string) =>
+      act(async () => {
+        Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")?.set?.call(area, t);
+        area.dispatchEvent(new Event("input", { bubbles: true }));
+      });
+    await put("   ");
+    await click(button(el, "日記に残す"));
+    expect(calls.filter((c) => c.startsWith("POST dreams"))).toEqual([]);
+    let answer: (r: Response) => void = () => {};
+    vi.mocked(fetch).mockImplementationOnce(() => new Promise<Response>((r) => (answer = r)));
+    await put("夢");
+    const go = button(el, "日記に残す") as HTMLButtonElement;
+    await click(go);
+    expect(go.disabled).toBe(true);
+    await act(async () => answer(new Response(JSON.stringify({ id: "x" }), { status: 201 })));
+    await act(async () => {});
+    expect(go.disabled).toBe(false);
+    vi.mocked(fetch).mockRejectedValueOnce("文字");
+    await put("夢");
+    await click(go);
+    expect(el.querySelector('[role="alert"]')?.textContent).toBe("失敗した");
+  });
+
+  test("書く: 上の段は日の出の前なら「日の出 H:MM」だけ、あとは「おはよう · 」を付ける", async () => {
+    const { skyLine } = await import("../../src/Write");
+    const [date, sun] = skyLine(new Date(Date.UTC(2026, 10, 25, 19, 0)));
+    expect(date).toMatch(/^\d{1,2}\.\d{2} [A-Z]{3}$/);
+    expect(sun).toMatch(/^日の出 6:\d{2}$/);
+    expect(skyLine(new Date(Date.UTC(2026, 10, 26, 3, 0)))[1]).toMatch(/^おはよう · 日の出 6:\d{2}$/);
+    expect(skyLine()[0]).toMatch(/^\d{1,2}\.\d{2} [A-Z]{3}$/);
+  });
+
+  test("データをダウンロードのリンクはアカウントのシートの中", async () => {
+    const el = await render();
+    expect(el.querySelector('a[href="/api/export"]')).toBeNull();
+    const a = (await account(el)).querySelector("a");
+    expect(a?.textContent).toBe("データをダウンロード");
     expect(a?.getAttribute("href")).toBe("/api/export");
     expect(a?.getAttribute("download")).toBe("yume-nikki.json");
   });
@@ -167,7 +281,7 @@ describe("同意", () => {
     expect(button(el, "はじめる")).toBeUndefined();
     ok = true;
     await click(button(el, "もう一度読む"));
-    expect(el.querySelector("h1")?.textContent).toBe("夢日記");
+    expect(el.querySelector('section[aria-label="書く"]')).not.toBeNull();
   });
 
   test("送っている間は「同意してはじめる」を押せない。失敗すれば理由を出し、また押せる", async () => {

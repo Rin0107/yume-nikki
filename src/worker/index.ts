@@ -37,7 +37,7 @@ export async function route(req: Request, env: Env, now: number): Promise<Respon
   if (req.method === "POST" && path === "auth/register/options") {
     const p = Begin.safeParse(await readJson(req));
     if (!p.success) return json({ error: "形が違う" }, 400);
-    return json(await registerOptions(store, env.ORIGIN, p.data.displayName ?? "yume-nikki", now));
+    return json(await registerOptions(store, env.ORIGIN, p.data.displayName ?? "夢日記", now));
   }
   if (req.method === "POST" && path === "auth/login/options")
     return json(await loginOptions(store, env.ORIGIN, now));
