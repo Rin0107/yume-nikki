@@ -272,6 +272,15 @@ select {
   background: var(--sheet);
   color: var(--text);
 }
+/* 幕なしで置いたシートは下に固定する。幕の中では幕が下に寄せる */
+.sheet:not(.veil > .sheet) {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  margin: 0 auto;
+  z-index: 10;
+}
 .grab {
   width: 36px;
   height: 4px;
