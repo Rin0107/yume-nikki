@@ -514,10 +514,21 @@ article.item > p {
 /* 横に並べるボタン (規約とポリシー) */
 .links {
   display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
   gap: var(--sp-1);
 }
-.links > * {
-  flex: 1;
+/* 規約・ポリシー: 主のボタンより軽い小さな字。.btn-sub の枠・地・幅いっぱいを上書きする */
+.links > button {
+  width: auto;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  padding: var(--sp-0) var(--sp-1);
+  font-size: var(--fs-s);
+  color: var(--sub);
+  white-space: nowrap;
+  text-decoration: underline;
 }
 /* アカウントのシートの「地域」: 行の右に小さな選ぶ欄 */
 .rows > label {
