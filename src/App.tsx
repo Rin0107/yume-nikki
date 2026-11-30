@@ -14,15 +14,67 @@ function message(e: unknown): string {
 }
 
 export function App() {
-  const [state, setState] = useState<"loading" | "out" | "in">("loading");
-  useEffect(() => {
+  const [state, setState] = useState<"loading" | "out" | "agree" | "in" | "error">("loading");
+  const [version, setVersion] = useState(0);
+  const [error, setError] = useState("");
+  const check = () => {
     api.me().then(
-      () => setState("in"),
+      () =>
+        api.profile().then(
+          (p) => {
+            setVersion(p.termsVersion);
+            setState(p.agreedVersion < p.termsVersion ? "agree" : "in");
+          },
+          // ログインはできているので、黙って Welcome に戻さない。理由を出し、もう一度読めるようにする
+          (e: unknown) => {
+            setError(message(e));
+            setState("error");
+          },
+        ),
       () => setState("out"),
     );
-  }, []);
+  };
+  useEffect(check, []);
   if (state === "loading") return <main aria-busy="true" />;
-  return state === "in" ? <Home onOut={() => setState("out")} /> : <Welcome onIn={() => setState("in")} />;
+  if (state === "error")
+    return (
+      <main>
+        <p role="alert">{error}</p>
+        <button type="button" onClick={check}>
+          もう一度読む
+        </button>
+      </main>
+    );
+  if (state === "agree") return <Agree version={version} onDone={() => setState("in")} />;
+  return state === "in" ? <Home onOut={() => setState("out")} /> : <Welcome onIn={check} />;
+}
+
+function Agree({ version, onDone }: { version: number; onDone: () => void }) {
+  const [checked, setChecked] = useState(false);
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  const go = () => {
+    setError("");
+    setBusy(true);
+    api.agree(version).then(onDone, (e: unknown) => {
+      setError(message(e));
+      setBusy(false);
+    });
+  };
+  return (
+    <main aria-label="同意">
+      <h1>はじめる前に</h1>
+      <LegalLinks />
+      <label>
+        <input type="checkbox" checked={checked} onChange={(e) => setChecked(e.target.checked)} />{" "}
+        利用規約とプライバシーポリシーに同意する
+      </label>
+      <button type="button" disabled={!checked || busy} onClick={go}>
+        同意してはじめる
+      </button>
+      {error && <p role="alert">{error}</p>}
+    </main>
+  );
 }
 
 function Welcome({ onIn }: { onIn: () => void }) {

@@ -16,6 +16,7 @@ beforeEach(() => {
   calls = [];
   routes = {
     me: () => [200, { signedIn: true }],
+    profile: () => [200, { handle: "ねむいアザラシ", agreedVersion: 1, termsVersion: 1 }],
     "auth/logout": () => [200, { ok: true }],
     account: () => [200, { ok: true }],
   };
@@ -142,5 +143,37 @@ describe("ログインのあと", () => {
     const a = el.querySelector("a");
     expect(a?.getAttribute("href")).toBe("/api/export");
     expect(a?.getAttribute("download")).toBe("yume-nikki.json");
+  });
+});
+
+describe("同意", () => {
+  test("ログインできて profile だけ読めないときは、黙って戻さず理由を出し、もう一度読める", async () => {
+    let ok = false;
+    routes.profile = () =>
+      ok
+        ? [200, { handle: "ねむいアザラシ", agreedVersion: 1, termsVersion: 1 }]
+        : [500, { error: "読めなかった" }];
+    const el = await render();
+    expect(el.querySelector('[role="alert"]')).not.toBeNull();
+    expect(button(el, "はじめる")).toBeUndefined();
+    ok = true;
+    await click(button(el, "もう一度読む"));
+    expect(el.querySelector("h1")?.textContent).toBe("夢日記");
+  });
+
+  test("送っている間は「同意してはじめる」を押せない。失敗すれば理由を出し、また押せる", async () => {
+    routes.profile = () => [200, { handle: "ねむいアザラシ", agreedVersion: 0, termsVersion: 1 }];
+    let answer: (r: Response) => void = () => {};
+    const el = await render();
+    const fetchMock = vi.mocked(fetch);
+    fetchMock.mockImplementationOnce(() => new Promise<Response>((r) => (answer = r)));
+    await click(el.querySelector('input[type="checkbox"]'));
+    const go = button(el, "同意してはじめる") as HTMLButtonElement;
+    await click(go);
+    expect(go.disabled).toBe(true);
+    await act(async () => answer(new Response(JSON.stringify({ error: "失敗" }), { status: 500 })));
+    await act(async () => {});
+    expect(el.querySelector('[role="alert"]')).not.toBeNull();
+    expect(go.disabled).toBe(false);
   });
 });
