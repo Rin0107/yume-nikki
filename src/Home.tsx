@@ -40,6 +40,7 @@ export function Home({ profile, onOut }: { profile: Profile | null; onOut: () =>
           アカウントと全データを消す
         </button>
       </div>
+      {/* 今のタブの画面だけを描く (隠して残さない)。日記はタブを開くたびに描き直され、一覧を読み直す (#155) */}
       {screen === "write" && <Write />}
       {screen === "diary" && <Diary profile={profile} onWrite={() => setScreen("write")} onOut={onOut} />}
       {screen === "feed" && <Feed onOut={onOut} />}

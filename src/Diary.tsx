@@ -40,7 +40,8 @@ export function Diary({
     if (e instanceof ApiError && e.status === 401) onOut();
     else setError(e instanceof Error ? e.message : "失敗した");
   });
-  // 開いたとき・「もう一度読む」を押したとき・シートで直したり消したりしたときに読む
+  // 開いたとき・「もう一度読む」を押したとき・シートで直したり消したりしたときに読む。
+  // Home は日記のタブのときだけ Diary を描くので、日記を開くたびに読み直し、書いたばかりの夢も先頭に出る (#155)
   useEffect(() => {
     api.dreams().then(setDreams, (e: unknown) => fail(e));
   }, [attempt]);
