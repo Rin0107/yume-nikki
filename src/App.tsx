@@ -1,6 +1,7 @@
 // 最小の画面 (雛形)。見た目は docs/design-system.md を決めてから作り直す。
 import { useEffect, useState } from "react";
-import { api } from "./client";
+import { api, type Profile } from "./client";
+import { Home } from "./Home";
 import { LegalLinks } from "./Legal";
 import { login, register } from "./passkey";
 
@@ -16,12 +17,14 @@ function message(e: unknown): string {
 export function App() {
   const [state, setState] = useState<"loading" | "out" | "agree" | "in" | "error">("loading");
   const [version, setVersion] = useState(0);
+  const [profile, setProfile] = useState<Profile | null>(null);
   const [error, setError] = useState("");
   const check = () => {
     api.me().then(
       () =>
         api.profile().then(
           (p) => {
+            setProfile(p);
             setVersion(p.termsVersion);
             setState(p.agreedVersion < p.termsVersion ? "agree" : "in");
           },
@@ -35,18 +38,29 @@ export function App() {
     );
   };
   useEffect(check, []);
-  if (state === "loading") return <main aria-busy="true" />;
+  if (state === "loading")
+    return (
+      <main aria-busy="true">
+        <p className="empty">読み込み中</p>
+      </main>
+    );
   if (state === "error")
     return (
       <main>
-        <p role="alert">{error}</p>
-        <button type="button" onClick={check}>
+        <p role="alert" className="notice">
+          {error}
+        </p>
+        <button type="button" className="btn" onClick={check}>
           もう一度読む
         </button>
       </main>
     );
   if (state === "agree") return <Agree version={version} onDone={() => setState("in")} />;
-  return state === "in" ? <Home onOut={() => setState("out")} /> : <Welcome onIn={check} />;
+  return state === "in" ? (
+    <Home profile={profile} onOut={() => setState("out")} onProfile={setProfile} />
+  ) : (
+    <Welcome onIn={check} />
+  );
 }
 
 function Agree({ version, onDone }: { version: number; onDone: () => void }) {
@@ -104,32 +118,6 @@ function Welcome({ onIn }: { onIn: () => void }) {
         </p>
       )}
       <LegalLinks />
-    </main>
-  );
-}
-
-// 仮の画面 (あとの task が夢の画面とアカウントのシートを作る)
-function Home({ onOut }: { onOut: () => void }) {
-  return (
-    <main>
-      <h1>夢日記</h1>
-      <footer>
-        <a href="/api/export" download="yume-nikki.json">
-          データを書き出す
-        </a>
-        <button type="button" onClick={() => api.logout().then(onOut, onOut)}>
-          ログアウト
-        </button>
-        <button
-          type="button"
-          onClick={() => {
-            if (confirm("アカウントと全データを消します。よろしいですか?"))
-              api.deleteAccount().then(onOut, onOut);
-          }}
-        >
-          アカウントと全データを消す
-        </button>
-      </footer>
     </main>
   );
 }
