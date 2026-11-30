@@ -287,6 +287,24 @@ article.item > p {
   margin: 0 auto;
   z-index: 10;
 }
+/* 夢をなおすシートの中: 見た日の小さな字、書く欄は少し低く、消すは下の真ん中の字のボタン */
+.sheet .day {
+  font-size: var(--fs-xs);
+  color: var(--sub);
+}
+.sheet .well {
+  min-height: 6rem;
+  resize: none;
+}
+.sheet .danger {
+  align-self: center;
+  background: none;
+  border: 0;
+  padding: var(--sp-0);
+  font-size: var(--fs-s);
+  text-decoration: underline;
+  cursor: pointer;
+}
 .grab {
   width: 36px;
   height: 4px;

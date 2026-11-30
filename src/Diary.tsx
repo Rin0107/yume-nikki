@@ -1,6 +1,7 @@
 // 「日記」の画面。自分の夢を見た日ごとに新しい日から並べ、キーワードで探す。
 import { useEffect, useEffectEvent, useState } from "react";
 import { api, ApiError, type Dream, type Profile } from "./client";
+import { EditSheet } from "./EditSheet";
 
 /** "2026-11-26" → "11月26日" */
 export function dayLabel(dreamtOn: string): string {
@@ -34,11 +35,12 @@ export function Diary({
   const [error, setError] = useState("");
   const [query, setQuery] = useState("");
   const [attempt, setAttempt] = useState(0);
+  const [editing, setEditing] = useState<Dream | null>(null);
   const fail = useEffectEvent((e: unknown) => {
     if (e instanceof ApiError && e.status === 401) onOut();
     else setError(e instanceof Error ? e.message : "失敗した");
   });
-  // 開いたとき・「もう一度読む」を押したときに読む
+  // 開いたとき・「もう一度読む」を押したとき・シートで直したり消したりしたときに読む
   useEffect(() => {
     api.dreams().then(setDreams, (e: unknown) => fail(e));
   }, [attempt]);
@@ -87,7 +89,13 @@ export function Diary({
             <div key={day}>
               <h3 className="meta">{dayLabel(day)}</h3>
               {list.map((d) => (
-                <button key={d.id} type="button" data-dream={d.id} className="item tap">
+                <button
+                  key={d.id}
+                  type="button"
+                  data-dream={d.id}
+                  className="item tap"
+                  onClick={() => setEditing(d)}
+                >
                   {d.body}
                   {d.isPublic && <span className="badge">公開中</span>}
                 </button>
@@ -95,6 +103,13 @@ export function Diary({
             </div>
           ))}
         </>
+      )}
+      {editing && (
+        <EditSheet
+          dream={editing}
+          onClose={() => setEditing(null)}
+          onSaved={() => setAttempt((n) => n + 1)}
+        />
       )}
     </section>
   );
