@@ -287,6 +287,22 @@ article.item > p {
   background: var(--sheet);
   color: var(--text);
 }
+/* 規約・ポリシーの文: 見出しと箇条書きは点なし・字下げなし。間はシートの gap */
+.sheet ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--fs-m);
+  color: var(--sub);
+}
+.sheet h3 {
+  margin: 0;
+  font-size: var(--fs-m);
+  font-weight: 600;
+}
+.sheet li + li {
+  margin-top: var(--sp-0);
+}
 /* 幕なしで置いたシートは下に固定する。幕の中では幕が下に寄せる */
 .sheet:not(.veil > .sheet) {
   position: fixed;
