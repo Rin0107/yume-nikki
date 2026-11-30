@@ -238,6 +238,17 @@ export class Store {
     return r.meta.changes > 0;
   }
 
+  /** ユーザー名を変える。ほかの人が使っていれば "taken" (自分の今の名前はよい)。 */
+  async setHandle(userId: string, handle: string): Promise<"ok" | "taken"> {
+    const owner = await this.#db
+      .prepare("SELECT user_id FROM profiles WHERE handle = ?")
+      .bind(handle)
+      .first<{ user_id: string }>();
+    if (owner !== null && owner.user_id !== userId) return "taken";
+    await this.#db.prepare("UPDATE profiles SET handle = ? WHERE user_id = ?").bind(handle, userId).run();
+    return "ok";
+  }
+
   /** 夢を足す。上限に達していれば "limit"。 */
   async addDream(userId: string, d: NewDream, now: number): Promise<"ok" | "limit"> {
     if ((await this.#count("dreams", userId)) >= LIMITS.dreams) return "limit";

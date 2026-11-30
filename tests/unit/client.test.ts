@@ -69,6 +69,14 @@ describe("api", () => {
       ),
     ).toEqual(["GET /api/me", "POST /api/auth/logout", "DELETE /api/account"]);
   });
+
+  test("setHandle: PATCH /api/profile に {handle}", async () => {
+    const f = stubFetch([200, { ok: true }]);
+    expect(await api.setHandle("夜ふかしのペンギン")).toEqual({ ok: true });
+    const [url, init] = f.mock.calls[0] as unknown as [string, { method: string; body: string }];
+    expect(`${init.method} ${url}`).toBe("PATCH /api/profile");
+    expect(JSON.parse(init.body)).toEqual({ handle: "夜ふかしのペンギン" });
+  });
 });
 
 describe("passkey", () => {

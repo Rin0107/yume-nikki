@@ -72,6 +72,7 @@ export const api = {
   deleteAccount: () => call("account", Ok, { method: "DELETE" }),
   profile: () => call("profile", ProfileSchema),
   agree: (version: number) => call("agree", Ok, { method: "POST", body: { version } }),
+  setHandle: (handle: string) => call("profile", Ok, { method: "PATCH", body: { handle } }),
   dreams: async () => (await call("dreams", z.object({ dreams: z.array(DreamSchema) }))).dreams,
   addDream: (d: { body: string; dreamtOn: string; isPublic: boolean }) =>
     call("dreams", Created, { method: "POST", body: d }),

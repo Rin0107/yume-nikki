@@ -102,12 +102,31 @@ async function guardWrite(_c: Ctx, body: string | undefined): Promise<Response |
 }
 
 const AgreeInput = z.object({ version: z.literal(TERMS_VERSION) });
+const HandleInput = z.object({
+  handle: z
+    .string()
+    .trim()
+    .min(1)
+    .max(20)
+    .regex(/^[^\n\r\t]+$/),
+});
 
 /** 機能はここに足す。ハンドラーは Store の関数を呼ぶだけ (利用者 ID は c.userId)。 */
 export const ROUTES = new Map<string, Handler>(
   Object.entries({
     // 利用者 ID は返さない (ユーザー名と同意の版だけ)
     "GET profile": async (c) => json({ ...(await profileOf(c)), termsVersion: TERMS_VERSION }),
+    // ユーザー名を変える。本名を求めない。個人が分かることは使えない。ほかの人と同じ名前は 409
+    "PATCH profile": async (c) => {
+      const p = HandleInput.safeParse(await readJson(c.req));
+      if (!p.success) return bad("ユーザー名の形が違う");
+      const kind = findPersonalInfo(p.data.handle);
+      if (kind !== null) return bad(`個人が分かること (${kind}) は書けない`);
+      await profileOf(c);
+      return (await c.store.setHandle(c.userId, p.data.handle)) === "taken"
+        ? json({ error: "その名前はもう使われている" }, 409)
+        : json({ ok: true });
+    },
     "POST agree": async (c) => {
       const p = AgreeInput.safeParse(await readJson(c.req));
       if (!p.success) return bad("同意の形が違う");

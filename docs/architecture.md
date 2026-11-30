@@ -33,6 +33,7 @@
 | GET          | `/api/me`                    | `{signedIn: true}` か 401                                                                                                                              |
 | DELETE       | `/api/account`               | アカウントと全データを消す                                                                                                                             |
 | GET          | `/api/profile`               | `{handle, agreedVersion, termsVersion}` (なければランダムなユーザー名で作る。利用者 ID は返さない)                                                     |
+| PATCH        | `/api/profile`               | `{handle(1〜20 字・改行なし)}` → `{ok: true}` (ユーザー名を変える。個人が分かることは 400・ほかの人が使っていれば 409)                                 |
 | POST         | `/api/agree`                 | `{version}` (今の規約の版だけ) → `{ok: true}`                                                                                                          |
 | GET/POST     | `/api/dreams`                | 一覧 / `{body(1〜500 字), dreamtOn, isPublic}` (同意が要る・個人が分かることは 400・1 時間に 30 件で 429)                                              |
 | PATCH/DELETE | `/api/dreams/:id`            | `{body?, isPublic?}` (同意と個人情報の検査は同じ) / 消す (付いたスタンプ・通報も)                                                                      |
