@@ -66,11 +66,10 @@ describe("ログインの前", () => {
     routes.me = () => [401, { error: "ログインしていない" }];
   });
 
-  test("目標と、パスキーで始める・ログインのボタン", async () => {
+  test("見出しと一言のキャッチと、パスキーで始める・ログインのボタン", async () => {
     const el = await render();
-    expect(el.querySelector("h1")?.textContent).toBe("yume-nikki");
-    // prettier-ignore
-    expect(el.querySelector('[data-testid="goal"]')?.textContent).toBe("規約に同意してパスキーでログインし、起き抜けの夢の断片を 10 秒で日記に残して見返せる。見せたい夢だけ公開すると新着の流れに並び、絵文字のスタンプで反応できる");
+    expect(el.querySelector("h1")?.textContent).toBe("夢日記");
+    expect(el.querySelector("h1 + p")?.textContent).toBe("起きてすぐの夢の断片を、10 秒で残す");
     expect(button(el, "はじめる")).toBeDefined();
     expect(button(el, "パスキーでログイン")).toBeDefined();
   });
