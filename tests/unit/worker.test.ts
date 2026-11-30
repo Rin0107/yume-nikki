@@ -186,7 +186,21 @@ describe("ログイン", () => {
 });
 
 describe("夢", () => {
-  test("Spec_OwnerOnly: ほかの人の夢は直せない・消せない・見えない (404)", async () => {
+  test("Spec_PrivateOwnerOnly: 非公開の夢は別の利用者の GET feed に出ない", async () => {
+    const a = await signUp();
+    const b = await signUp();
+    for (const cookie of [a, b])
+      await call("POST", "/api/agree", { cookie, body: { version: TERMS_VERSION } });
+    await call("POST", "/api/dreams", {
+      cookie: a,
+      body: { body: "ひみつの夢", dreamtOn: "2026-11-28", isPublic: false },
+    });
+    const feed = await call("GET", "/api/feed", { cookie: b });
+    expect(feed.res.status).toBe(200);
+    expect(feed.body).toEqual({ dreams: [] });
+  });
+
+  test("Spec_PrivateOwnerOnly: ほかの人の夢は直せない・消せない・見えない (404)", async () => {
     const a = await signUp();
     const b = await signUp();
     for (const cookie of [a, b])

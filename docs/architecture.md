@@ -5,6 +5,7 @@
 ## ドメインの言葉
 
 - **夢** (dream): 本文 (500 文字まで)・見た日・公開か。書けるのは規約に同意した人だけ。個人が分かることは書けない
+- **公開の夢** (public dream): 持ち主が公開にした、非表示でない夢。ログインした誰でも本文・見た日・ユーザー名とスタンプの数を読める (持ち主の許可 2026-11-26)。利用者 ID・非公開の夢・誰が押したかは出さない
 
 ## 層と依存の向き
 
@@ -22,26 +23,27 @@
 
 ## API
 
-| 方法         | 道                           | 中身                                                                                                      |
-| ------------ | ---------------------------- | --------------------------------------------------------------------------------------------------------- |
-| POST         | `/api/auth/register/options` | `{displayName?}` → `{challengeId, options}`                                                               |
-| POST         | `/api/auth/register/verify`  | `{challengeId, response}` → Cookie                                                                        |
-| POST         | `/api/auth/login/options`    | → `{challengeId, options}`                                                                                |
-| POST         | `/api/auth/login/verify`     | `{challengeId, response}` → Cookie                                                                        |
-| POST         | `/api/auth/logout`           | Cookie を消す                                                                                             |
-| GET          | `/api/me`                    | `{signedIn: true}` か 401                                                                                 |
-| DELETE       | `/api/account`               | アカウントと全データを消す                                                                                |
-| GET          | `/api/profile`               | `{handle, agreedVersion, termsVersion}` (なければランダムなユーザー名で作る。利用者 ID は返さない)        |
-| POST         | `/api/agree`                 | `{version}` (今の規約の版だけ) → `{ok: true}`                                                             |
-| GET/POST     | `/api/dreams`                | 一覧 / `{body(1〜500 字), dreamtOn, isPublic}` (同意が要る・個人が分かることは 400・1 時間に 30 件で 429) |
-| PATCH/DELETE | `/api/dreams/:id`            | `{body?, isPublic?}` (同意と個人情報の検査は同じ) / 消す (付いたスタンプ・通報も)                         |
-| GET          | `/api/export`                | 自分のユーザー名と夢 (非公開も) の JSON `{handle, dreams}`                                                |
+| 方法         | 道                           | 中身                                                                                                                                                   |
+| ------------ | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| POST         | `/api/auth/register/options` | `{displayName?}` → `{challengeId, options}`                                                                                                            |
+| POST         | `/api/auth/register/verify`  | `{challengeId, response}` → Cookie                                                                                                                     |
+| POST         | `/api/auth/login/options`    | → `{challengeId, options}`                                                                                                                             |
+| POST         | `/api/auth/login/verify`     | `{challengeId, response}` → Cookie                                                                                                                     |
+| POST         | `/api/auth/logout`           | Cookie を消す                                                                                                                                          |
+| GET          | `/api/me`                    | `{signedIn: true}` か 401                                                                                                                              |
+| DELETE       | `/api/account`               | アカウントと全データを消す                                                                                                                             |
+| GET          | `/api/profile`               | `{handle, agreedVersion, termsVersion}` (なければランダムなユーザー名で作る。利用者 ID は返さない)                                                     |
+| POST         | `/api/agree`                 | `{version}` (今の規約の版だけ) → `{ok: true}`                                                                                                          |
+| GET/POST     | `/api/dreams`                | 一覧 / `{body(1〜500 字), dreamtOn, isPublic}` (同意が要る・個人が分かることは 400・1 時間に 30 件で 429)                                              |
+| PATCH/DELETE | `/api/dreams/:id`            | `{body?, isPublic?}` (同意と個人情報の検査は同じ) / 消す (付いたスタンプ・通報も)                                                                      |
+| GET          | `/api/feed?before=`          | 新着の流れ。公開の夢を新しい順に 50 件 `{dreams: [{id, body, dreamtOn, handle, createdAt, stamps, mine}]}` (before はミリ秒。ミュートした人は出さない) |
+| GET          | `/api/export`                | 自分のユーザー名と夢 (非公開も) の JSON `{handle, dreams}`                                                                                             |
 
 GET 以外は `Origin` が `env.ORIGIN` と同じときだけ。応答は `Cache-Control: private, no-store`。
 
 ## 仕様との対応
 
-- `spec/Access.tla` の `OwnerOnly` — `tests/unit/worker.test.ts` の `Spec_OwnerOnly`
+- `spec/Access.tla` の `PrivateOwnerOnly` (`ReadPublic` で公開の夢だけは誰でも読める) — `tests/unit/worker.test.ts` の `Spec_PrivateOwnerOnly`
 - `spec/Access.tla` の `NoExpiredAccess` — `tests/unit/db.test.ts` の `Spec_NoExpiredAccess`
 
 ## 配り方

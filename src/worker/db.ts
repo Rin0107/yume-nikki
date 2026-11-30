@@ -7,7 +7,21 @@ export interface DbEnv {
 }
 
 /** 1 人が持てる量の上限 (無料枠と、壊れたクライアントからサーバーを守る)。 */
-export const LIMITS = { dreams: 5000 } as const;
+export const LIMITS = { dreams: 5000, feed: 50 } as const;
+
+/** スタンプの種類 (見た順の並び。mine もこの順)。 */
+const STAMP_KINDS = ["seen", "scary", "odd", "nice"] as const;
+
+/** 新着の流れの 1 件。利用者 ID・公開の印・非表示の印は入れない。 */
+export interface PublicDream {
+  id: string;
+  body: string;
+  dreamtOn: string;
+  handle: string;
+  createdAt: number;
+  stamps: Record<string, number>;
+  mine: string[];
+}
 
 export interface Profile {
   handle: string;
@@ -271,6 +285,45 @@ export class Store {
       this.#db.prepare("DELETE FROM dreams WHERE id = ? AND user_id = ?").bind(id, userId),
     ]);
     return (res[2] as D1Result).meta.changes > 0;
+  }
+
+  // 利用者をまたぐ読み: 公開の夢だけ・持ち主の許可 2026-11-26。
+  // 出すのは本文・日付・ユーザー名とスタンプの数、viewer 自身が押したものだけ。利用者 ID・非公開の夢・誰が押したかは出さない。
+  /** 新着の流れ。公開で非表示でない夢を、before より前で新しい順に。viewer がミュートした人の夢は出さない。 */
+  async listPublic(viewerId: string, limit: number, before: number | null): Promise<PublicDream[]> {
+    const { results } = await this.#db
+      .prepare(
+        "SELECT d.id, d.body, d.dreamt_on, d.created_at, p.handle FROM dreams d JOIN profiles p ON p.user_id = d.user_id WHERE d.is_public = 1 AND d.hidden = 0 AND d.created_at < ? AND d.user_id NOT IN (SELECT muted_user FROM mutes WHERE user_id = ?) ORDER BY d.created_at DESC, d.id DESC LIMIT ?",
+      )
+      .bind(before ?? Number.MAX_SAFE_INTEGER, viewerId, limit)
+      .all<{ id: string; body: string; dreamt_on: string; created_at: number; handle: string }>();
+    if (results.length === 0) return [];
+    const ids = results.map((r) => r.id);
+    const marks = ids.map(() => "?").join(", ");
+    const counts = await this.#db
+      .prepare(
+        `SELECT dream_id, kind, count(*) AS n FROM stamps WHERE dream_id IN (${marks}) GROUP BY dream_id, kind`,
+      )
+      .bind(...ids)
+      .all<{ dream_id: string; kind: string; n: number }>();
+    const mine = await this.#db
+      .prepare(`SELECT dream_id, kind FROM stamps WHERE dream_id IN (${marks}) AND user_id = ?`)
+      .bind(...ids, viewerId)
+      .all<{ dream_id: string; kind: string }>();
+    return results.map((r) => {
+      const stamps: Record<string, number> = { seen: 0, scary: 0, odd: 0, nice: 0 };
+      for (const c of counts.results) if (c.dream_id === r.id && c.kind in stamps) stamps[c.kind] = c.n;
+      const pressed = new Set(mine.results.filter((m) => m.dream_id === r.id).map((m) => m.kind));
+      return {
+        id: r.id,
+        body: r.body,
+        dreamtOn: r.dreamt_on,
+        handle: r.handle,
+        createdAt: r.created_at,
+        stamps,
+        mine: STAMP_KINDS.filter((k) => pressed.has(k)),
+      };
+    });
   }
 
   /** 時刻より後に書いた夢の数 (回数の上限のため)。 */

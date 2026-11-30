@@ -116,6 +116,12 @@ export const ROUTES = new Map<string, Handler>(
     },
     "DELETE dreams/:id": async (c) =>
       (await c.store.deleteDream(c.userId, c.id)) ? json({ ok: true }) : notFound(),
+    // 新着の流れ: 公開の夢だけ (持ち主の許可 2026-11-26)。before は正の整数 (ミリ秒) のときだけ使う
+    "GET feed": async (c) => {
+      const raw = new URL(c.req.url).searchParams.get("before");
+      const before = raw !== null && /^[1-9]\d{0,15}$/.test(raw) ? Number(raw) : null;
+      return json({ dreams: await c.store.listPublic(c.userId, LIMITS.feed, before) });
+    },
     // 自分のユーザー名と夢 (非公開も) だけ。ほかの人の夢・スタンプを押した人・通報・ミュートは入れない
     "GET export": async (c) =>
       json({
