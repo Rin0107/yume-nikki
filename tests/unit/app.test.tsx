@@ -138,9 +138,15 @@ describe("ログインのあと", () => {
     expect(calls).toContain("DELETE account");
     expect(button(el, "はじめる")).toBeDefined();
     document.body.replaceChildren();
+    // 失敗したら戻らず、シートに知らせる (消えたと思わせない)
     routes.account = () => [500, { error: "x" }];
     el = await render();
     await click(button(await account(el), "アカウントを削除"));
+    expect(button(el, "はじめる")).toBeUndefined();
+    expect(sheet("アカウント").querySelector('[role="alert"]')?.textContent).toBe("削除できませんでした");
+    // もう一度押すと知らせを消してやり直し、ログインが切れていたら (401) はじめの画面に戻る
+    routes.account = () => [401, { error: "ログインしていない" }];
+    await click(button(sheet("アカウント"), "アカウントを削除"));
     expect(button(el, "はじめる")).toBeDefined();
   });
 
