@@ -67,7 +67,7 @@ const Created = z.object({ id: z.string() });
 const dreamPath = (id: string) => `dreams/${encodeURIComponent(id)}`;
 
 export const api = {
-  me: () => call("me", z.object({ signedIn: z.literal(true) })),
+  me: () => call("me", z.object({ signedIn: z.boolean() })),
   logout: () => call("auth/logout", Ok, { method: "POST" }),
   deleteAccount: () => call("account", Ok, { method: "DELETE" }),
   profile: () => call("profile", ProfileSchema),

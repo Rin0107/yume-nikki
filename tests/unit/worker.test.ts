@@ -96,13 +96,24 @@ describe("入口", () => {
 
   test("ログインしていなければ 401 で、Cookie を消す", async () => {
     for (const [m, p] of [
-      ["GET", "/api/me"],
       ["GET", "/api/dreams"],
       ["DELETE", "/api/account"],
     ] as const) {
       const { res, body } = await call(m, p, { cookie: "__Host-sid=" + "A".repeat(43) });
       expect(res.status).toBe(401);
       expect(body).toEqual({ error: "ログインしていない" });
+      expect(res.headers.get("Set-Cookie")).toBe(
+        "__Host-sid=; Max-Age=0; Path=/; HttpOnly; Secure; SameSite=Strict",
+      );
+      expect(res.headers.get("Cache-Control")).toBe("private, no-store");
+    }
+  });
+
+  test("ログインしていなければ me は 200 で signedIn: false、Cookie を消す", async () => {
+    for (const cookie of [undefined, "__Host-sid=" + "A".repeat(43)]) {
+      const { res, body } = await call("GET", "/api/me", cookie ? { cookie } : {});
+      expect(res.status).toBe(200);
+      expect(body).toEqual({ signedIn: false });
       expect(res.headers.get("Set-Cookie")).toBe(
         "__Host-sid=; Max-Age=0; Path=/; HttpOnly; Secure; SameSite=Strict",
       );
@@ -156,7 +167,8 @@ describe("ログイン", () => {
     expect((await call("GET", "/api/me", { cookie })).res.status).toBe(200);
     const out = await call("POST", "/api/auth/logout", { cookie });
     expect(out.res.headers.get("Set-Cookie")).toContain("Max-Age=0");
-    expect((await call("GET", "/api/me", { cookie })).res.status).toBe(401);
+    expect((await call("GET", "/api/me", { cookie })).body).toEqual({ signedIn: false });
+    expect((await call("GET", "/api/dreams", { cookie })).res.status).toBe(401);
   });
 
   test("確かめられなければ 401、形が違えば 400", async () => {
@@ -371,7 +383,7 @@ describe("本文", () => {
   test("route は時刻を受け取る (期限の切れたセッションは通らない)", async () => {
     const cookie = await signUp();
     expect(
-      (await route(req("GET", "/api/me", { cookie }), env, Date.now() + 31 * 24 * 3600 * 1000)).status,
+      (await route(req("GET", "/api/dreams", { cookie }), env, Date.now() + 31 * 24 * 3600 * 1000)).status,
     ).toBe(401);
     expect(NOW).toBeGreaterThan(0);
   });

@@ -55,6 +55,9 @@ export async function route(req: Request, env: Env, now: number): Promise<Respon
     return withCookie(json({ ok: true }), await endSession(req, store));
 
   const userId = await currentUser(req, store, now);
+  // ログイン前はふつうの状態なので、me だけは 200 で signedIn: false を返す (ほかの API は 401)
+  if (userId === null && req.method === "GET" && path === "me")
+    return withCookie(json({ signedIn: false }), clearCookie());
   if (userId === null) return withCookie(json({ error: "ログインしていない" }, 401), clearCookie());
   if (req.method === "GET" && path === "me") return json({ signedIn: true });
   if (req.method === "DELETE" && path === "account") {

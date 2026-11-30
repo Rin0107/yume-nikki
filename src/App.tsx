@@ -47,7 +47,11 @@ export function App() {
   useSky();
   const check = () => {
     api.me().then(
-      () =>
+      (m) => {
+        if (!m.signedIn) {
+          setState("out");
+          return;
+        }
         api.profile().then(
           (p) => {
             setProfile(p);
@@ -59,7 +63,8 @@ export function App() {
             setError(message(e));
             setState("error");
           },
-        ),
+        );
+      },
       () => setState("out"),
     );
   };
