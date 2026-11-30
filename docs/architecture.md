@@ -44,6 +44,7 @@
 | GET          | `/api/export`                | 自分のユーザー名と夢 (非公開も) の JSON `{handle, dreams}`                                                                                             |
 
 GET 以外は `Origin` が `env.ORIGIN` と同じときだけ。応答は `Cache-Control: private, no-store`。
+書く API (POST/PATCH `/api/dreams`・stamps・report・mute) は同意の確認が先 (403)。同意していない人には、形の検査・回数の上限の結果も返さない。消す・読む・同意は同意の前でもできる。
 
 ## 仕様との対応
 

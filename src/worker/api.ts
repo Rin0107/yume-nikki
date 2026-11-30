@@ -86,9 +86,14 @@ export async function profileOf(c: Ctx): Promise<Profile> {
   throw new Error("ユーザー名を作れなかった");
 }
 
-/** 書く前の検査: 規約に同意していなければ 403、個人が分かることがあれば 400。通れば null。 */
-async function guardWrite(c: Ctx, body: string | undefined): Promise<Response | null> {
+/** 書く API の最初の検査: 規約に同意していなければ 403 (中身の検査の結果は返さない)。通れば null。 */
+async function needAgreed(c: Ctx): Promise<Response | null> {
   if ((await profileOf(c)).agreedVersion < TERMS_VERSION) return json({ error: "規約に同意していない" }, 403);
+  return null;
+}
+
+/** 書く前の検査: 個人が分かることがあれば 400。通れば null。同意は needAgreed で先に確かめる。 */
+async function guardWrite(_c: Ctx, body: string | undefined): Promise<Response | null> {
   if (body !== undefined) {
     const kind = findPersonalInfo(body);
     if (kind !== null) return bad(`個人が分かること (${kind}) は書けない`);
@@ -112,6 +117,8 @@ export const ROUTES = new Map<string, Handler>(
     },
     "GET dreams": async (c) => json({ dreams: await c.store.listDreams(c.userId, LIMITS.dreams) }),
     "POST dreams": async (c) => {
+      const na = await needAgreed(c);
+      if (na !== null) return na;
       const p = NewDreamInput.safeParse(await readJson(c.req));
       if (!p.success) return bad("夢の形が違う");
       const denied = await guardWrite(c, p.data.body);
@@ -123,6 +130,8 @@ export const ROUTES = new Map<string, Handler>(
       return r === "limit" ? bad(`夢は ${LIMITS.dreams} 件まで`) : json({ id }, 201);
     },
     "PATCH dreams/:id": async (c) => {
+      const na = await needAgreed(c);
+      if (na !== null) return na;
       const p = DreamPatchInput.safeParse(await readJson(c.req));
       if (!p.success) return bad("夢の形が違う");
       const denied = await guardWrite(c, p.data.body);
@@ -133,6 +142,8 @@ export const ROUTES = new Map<string, Handler>(
       (await c.store.deleteDream(c.userId, c.id)) ? json({ ok: true }) : notFound(),
     // スタンプ: 公開の夢に、決まった 4 種類だけ。押すと付き、もう一度で外れる。1 時間に 120 回まで
     "POST dreams/:id/stamps": async (c) => {
+      const na = await needAgreed(c);
+      if (na !== null) return na;
       const p = StampInput.safeParse(await readJson(c.req));
       if (!p.success) return bad("スタンプの形が違う");
       const denied = await guardWrite(c, undefined);
@@ -146,12 +157,16 @@ export const ROUTES = new Map<string, Handler>(
     // 通報: 公開の夢だけ。LIMITS.reportsToHide 人で非表示。誰が通報したかは書いた人に出さない
     // 1 時間に REPORTS_PER_HOUR 回まで (一人で流れを一気に非表示にできないように)
     "POST dreams/:id/report": async (c) => {
+      const na = await needAgreed(c);
+      if (na !== null) return na;
       const limited = await throttle(c, "report", REPORTS_PER_HOUR);
       if (limited !== null) return limited;
       return (await c.store.report(c.userId, c.id, c.now)) ? json({ ok: true }) : notFound();
     },
     // ミュート: その夢を書いた人を、自分の流れから見えなくする。1 時間に MUTES_PER_HOUR 回、全部で LIMITS.mutes 人まで
     "POST dreams/:id/mute": async (c) => {
+      const na = await needAgreed(c);
+      if (na !== null) return na;
       const limited = await throttle(c, "mute", MUTES_PER_HOUR);
       if (limited !== null) return limited;
       const r = await c.store.mute(c.userId, c.id, c.now);
