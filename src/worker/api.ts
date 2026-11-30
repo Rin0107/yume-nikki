@@ -93,7 +93,7 @@ async function needAgreed(c: Ctx): Promise<Response | null> {
 }
 
 /** 書く前の検査: 個人が分かることがあれば 400。通れば null。同意は needAgreed で先に確かめる。 */
-async function guardWrite(c: Ctx, body: string | undefined): Promise<Response | null> {
+async function guardWrite(_c: Ctx, body: string | undefined): Promise<Response | null> {
   if (body !== undefined) {
     const kind = findPersonalInfo(body);
     if (kind !== null) return bad(`個人が分かること (${kind}) は書けない`);
