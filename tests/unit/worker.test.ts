@@ -200,6 +200,30 @@ describe("夢", () => {
     expect(feed.body).toEqual({ dreams: [] });
   });
 
+  test("スタンプを押した人は、書いた人の GET dreams・GET feed の答えに出ない", async () => {
+    const a = await signUp();
+    const b = await signUp();
+    for (const cookie of [a, b])
+      await call("POST", "/api/agree", { cookie, body: { version: TERMS_VERSION } });
+    const handleB = (await call("GET", "/api/profile", { cookie: b })).body.handle as string;
+    const id = (
+      await call("POST", "/api/dreams", {
+        cookie: a,
+        body: { body: "空を泳いだ", dreamtOn: "2026-11-28", isPublic: true },
+      })
+    ).body.id as string;
+    const s = await call("POST", `/api/dreams/${id}/stamps`, { cookie: b, body: { kind: "seen" } });
+    expect(s.body).toEqual({ ok: true, on: true });
+    const users = d1.rows("SELECT id FROM users") as { id: string }[];
+    for (const path of ["/api/dreams", "/api/feed"]) {
+      const text = JSON.stringify((await call("GET", path, { cookie: a })).body);
+      expect(text).not.toContain(handleB);
+      for (const u of users) expect(text).not.toContain(u.id);
+    }
+    const feed = (await call("GET", "/api/feed", { cookie: a })).body.dreams as Record<string, unknown>[];
+    expect(feed[0]).toMatchObject({ stamps: { seen: 1 }, mine: [] });
+  });
+
   test("Spec_PrivateOwnerOnly: ほかの人の夢は直せない・消せない・見えない (404)", async () => {
     const a = await signUp();
     const b = await signUp();

@@ -4,6 +4,7 @@
 import { z } from "zod";
 import { randomHandle } from "../handle";
 import { findPersonalInfo } from "../pii";
+import { STAMP_KINDS } from "../stamps";
 import { TERMS_VERSION } from "../terms";
 import { LIMITS, type Profile, type Store } from "./db";
 import { randomId } from "./session";
@@ -15,6 +16,9 @@ const Id = z.string().regex(/^[A-Za-z0-9_-]{1,64}$/);
 export const MAX_DREAM_CHARS = 500;
 export const DREAMS_PER_HOUR = 30;
 const DreamBody = z.string().trim().min(1).max(MAX_DREAM_CHARS);
+
+export const STAMPS_PER_HOUR = 120;
+const StampInput = z.object({ kind: z.enum(STAMP_KINDS) });
 
 export const NewDreamInput = z.object({
   body: DreamBody,
@@ -116,6 +120,18 @@ export const ROUTES = new Map<string, Handler>(
     },
     "DELETE dreams/:id": async (c) =>
       (await c.store.deleteDream(c.userId, c.id)) ? json({ ok: true }) : notFound(),
+    // スタンプ: 公開の夢に、決まった 4 種類だけ。押すと付き、もう一度で外れる。1 時間に 120 回まで
+    "POST dreams/:id/stamps": async (c) => {
+      const p = StampInput.safeParse(await readJson(c.req));
+      if (!p.success) return bad("スタンプの形が違う");
+      const denied = await guardWrite(c, undefined);
+      if (denied !== null) return denied;
+      if ((await c.store.countActionsSince(c.userId, "stamp", c.now - 3_600_000)) >= STAMPS_PER_HOUR)
+        return json({ error: "少し時間をおいてから" }, 429);
+      await c.store.logAction(c.userId, "stamp", c.now);
+      const r = await c.store.toggleStamp(c.userId, c.id, p.data.kind, c.now);
+      return r === "missing" ? notFound() : json({ ok: true, on: r === "on" });
+    },
     // 新着の流れ: 公開の夢だけ (持ち主の許可 2026-11-26)。before は正の整数 (ミリ秒) のときだけ使う
     "GET feed": async (c) => {
       const raw = new URL(c.req.url).searchParams.get("before");

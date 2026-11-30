@@ -1,6 +1,7 @@
 // D1 に触れてよいのはこのファイルだけ (scripts/db-guard.mjs が CI で止める)。守りの部分 (wakuwaku guard で書き換え禁止)。
 // 利用者のデータを読む・書く関数は全部 userId を受け取り、必ず `WHERE user_id = ?` を付ける (他人のデータを読めない・消せない)。
 // 利用者をまたいで引くのは、ログインの途中 (パスキーの ID・セッションの指紋から誰かを知る) だけ。
+import { STAMP_KINDS, type StampKind } from "../stamps";
 
 export interface DbEnv {
   DB: D1Database;
@@ -8,9 +9,6 @@ export interface DbEnv {
 
 /** 1 人が持てる量の上限 (無料枠と、壊れたクライアントからサーバーを守る)。 */
 export const LIMITS = { dreams: 5000, feed: 50 } as const;
-
-/** スタンプの種類 (見た順の並び。mine もこの順)。 */
-const STAMP_KINDS = ["seen", "scary", "odd", "nice"] as const;
 
 /** 新着の流れの 1 件。利用者 ID・公開の印・非表示の印は入れない。 */
 export interface PublicDream {
@@ -324,6 +322,51 @@ export class Store {
         mine: STAMP_KINDS.filter((k) => pressed.has(k)),
       };
     });
+  }
+
+  /** 回数の上限のための記録。1 時間より古い自分の記録はここで掃除する。 */
+  async logAction(userId: string, action: string, now: number) {
+    await this.#db.batch([
+      this.#db
+        .prepare("INSERT INTO actions (user_id, action, created_at) VALUES (?, ?, ?)")
+        .bind(userId, action, now),
+      this.#db
+        .prepare("DELETE FROM actions WHERE user_id = ? AND created_at <= ?")
+        .bind(userId, now - 3_600_000),
+    ]);
+  }
+
+  /** 時刻より後の、自分のその操作の回数。 */
+  async countActionsSince(userId: string, action: string, since: number): Promise<number> {
+    const row = await this.#db
+      .prepare("SELECT count(*) AS n FROM actions WHERE user_id = ? AND action = ? AND created_at > ?")
+      .bind(userId, action, since)
+      .first<{ n: number }>();
+    return (row as { n: number }).n;
+  }
+
+  /** 公開で非表示でない夢に、自分のスタンプを付ける・外す。夢がなければ "missing"。 */
+  async toggleStamp(
+    userId: string,
+    dreamId: string,
+    kind: StampKind,
+    now: number,
+  ): Promise<"on" | "off" | "missing"> {
+    const dream = await this.#db
+      .prepare("SELECT 1 FROM dreams WHERE id = ? AND is_public = 1 AND hidden = 0")
+      .bind(dreamId)
+      .first();
+    if (dream === null) return "missing";
+    const removed = await this.#db
+      .prepare("DELETE FROM stamps WHERE dream_id = ? AND user_id = ? AND kind = ?")
+      .bind(dreamId, userId, kind)
+      .run();
+    if (removed.meta.changes > 0) return "off";
+    await this.#db
+      .prepare("INSERT INTO stamps (dream_id, user_id, kind, created_at) VALUES (?, ?, ?, ?)")
+      .bind(dreamId, userId, kind, now)
+      .run();
+    return "on";
   }
 
   /** 時刻より後に書いた夢の数 (回数の上限のため)。 */
