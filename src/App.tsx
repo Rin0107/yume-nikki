@@ -38,12 +38,19 @@ export function App() {
     );
   };
   useEffect(check, []);
-  if (state === "loading") return <main aria-busy="true" />;
+  if (state === "loading")
+    return (
+      <main aria-busy="true">
+        <p className="empty">読み込み中</p>
+      </main>
+    );
   if (state === "error")
     return (
       <main>
-        <p role="alert">{error}</p>
-        <button type="button" onClick={check}>
+        <p role="alert" className="notice">
+          {error}
+        </p>
+        <button type="button" className="btn" onClick={check}>
           もう一度読む
         </button>
       </main>
