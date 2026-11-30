@@ -1,6 +1,7 @@
 // ログインのあとの画面。下のタブ (書く・日記・みんなの夢) で切り替える。
 import { useState } from "react";
 import { api, type Profile } from "./client";
+import { Diary } from "./Diary";
 import { Write } from "./Write";
 
 type Screen = "write" | "diary" | "feed";
@@ -39,7 +40,7 @@ export function Home({ profile, onOut }: { profile: Profile | null; onOut: () =>
         </button>
       </div>
       {screen === "write" && <Write />}
-      {screen === "diary" && <section aria-label="日記" />}
+      {screen === "diary" && <Diary profile={profile} onWrite={() => setScreen("write")} onOut={onOut} />}
       {screen === "feed" && <section aria-label="みんなの夢" />}
       <nav aria-label="画面" className="tabs">
         {TABS.map(([id, label]) => (
