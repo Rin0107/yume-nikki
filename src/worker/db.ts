@@ -8,7 +8,7 @@ export interface DbEnv {
 }
 
 /** 1 人が持てる量の上限 (無料枠と、壊れたクライアントからサーバーを守る)。 */
-export const LIMITS = { dreams: 5000, feed: 50 } as const;
+export const LIMITS = { dreams: 5000, feed: 50, reportsToHide: 3 } as const;
 
 /** 新着の流れの 1 件。利用者 ID・公開の印・非表示の印は入れない。 */
 export interface PublicDream {
@@ -322,6 +322,62 @@ export class Store {
         mine: STAMP_KINDS.filter((k) => pressed.has(k)),
       };
     });
+  }
+
+  /** 公開で非表示でない夢を通報する (同じ人の 2 回目は数えない)。通報が LIMITS.reportsToHide 人になれば非表示。夢がなければ false。 */
+  async report(userId: string, dreamId: string, now: number): Promise<boolean> {
+    const dream = await this.#db
+      .prepare("SELECT 1 FROM dreams WHERE id = ? AND is_public = 1 AND hidden = 0")
+      .bind(dreamId)
+      .first();
+    if (dream === null) return false;
+    await this.#db.batch([
+      this.#db
+        .prepare("INSERT OR IGNORE INTO reports (dream_id, user_id, created_at) VALUES (?, ?, ?)")
+        .bind(dreamId, userId, now),
+      this.#db
+        .prepare(
+          "UPDATE dreams SET hidden = 1 WHERE id = ? AND (SELECT count(*) FROM reports WHERE dream_id = ?) >= ?",
+        )
+        .bind(dreamId, dreamId, LIMITS.reportsToHide),
+    ]);
+    return true;
+  }
+
+  /** 公開の夢を書いた人を、自分の流れから見えなくする。誰をミュートしたかは書いた人に出さない。 */
+  async mute(userId: string, dreamId: string, now: number): Promise<"ok" | "missing" | "self"> {
+    const row = await this.#db
+      .prepare("SELECT user_id FROM dreams WHERE id = ? AND is_public = 1")
+      .bind(dreamId)
+      .first<{ user_id: string }>();
+    if (row === null) return "missing";
+    if (row.user_id === userId) return "self";
+    await this.#db
+      .prepare("INSERT OR IGNORE INTO mutes (user_id, muted_user, created_at) VALUES (?, ?, ?)")
+      .bind(userId, row.user_id, now)
+      .run();
+    return "ok";
+  }
+
+  /** 自分がミュートした人のユーザー名 (ミュートした順)。利用者 ID は出さない。 */
+  async listMutes(userId: string): Promise<{ handle: string }[]> {
+    const { results } = await this.#db
+      .prepare(
+        "SELECT p.handle FROM mutes m JOIN profiles p ON p.user_id = m.muted_user WHERE m.user_id = ? ORDER BY m.created_at",
+      )
+      .bind(userId)
+      .all<{ handle: string }>();
+    return results.map((r) => ({ handle: r.handle }));
+  }
+
+  /** 自分のミュートを、ユーザー名で外す。 */
+  async unmute(userId: string, handle: string) {
+    await this.#db
+      .prepare(
+        "DELETE FROM mutes WHERE user_id = ? AND muted_user = (SELECT user_id FROM profiles WHERE handle = ?)",
+      )
+      .bind(userId, handle)
+      .run();
   }
 
   /** 回数の上限のための記録。1 時間より古い自分の記録はここで掃除する。 */

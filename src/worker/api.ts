@@ -19,6 +19,7 @@ const DreamBody = z.string().trim().min(1).max(MAX_DREAM_CHARS);
 
 export const STAMPS_PER_HOUR = 120;
 const StampInput = z.object({ kind: z.enum(STAMP_KINDS) });
+const UnmuteInput = z.object({ handle: z.string().min(1).max(20) });
 
 export const NewDreamInput = z.object({
   body: DreamBody,
@@ -131,6 +132,22 @@ export const ROUTES = new Map<string, Handler>(
       await c.store.logAction(c.userId, "stamp", c.now);
       const r = await c.store.toggleStamp(c.userId, c.id, p.data.kind, c.now);
       return r === "missing" ? notFound() : json({ ok: true, on: r === "on" });
+    },
+    // 通報: 公開の夢だけ。LIMITS.reportsToHide 人で非表示。誰が通報したかは書いた人に出さない
+    "POST dreams/:id/report": async (c) =>
+      (await c.store.report(c.userId, c.id, c.now)) ? json({ ok: true }) : notFound(),
+    // ミュート: その夢を書いた人を、自分の流れから見えなくする
+    "POST dreams/:id/mute": async (c) => {
+      const r = await c.store.mute(c.userId, c.id, c.now);
+      if (r === "missing") return notFound();
+      return r === "self" ? bad("自分はミュートできない") : json({ ok: true });
+    },
+    "GET mutes": async (c) => json({ mutes: await c.store.listMutes(c.userId) }),
+    "DELETE mutes": async (c) => {
+      const p = UnmuteInput.safeParse(await readJson(c.req));
+      if (!p.success) return bad("ミュートの形が違う");
+      await c.store.unmute(c.userId, p.data.handle);
+      return json({ ok: true });
     },
     // 新着の流れ: 公開の夢だけ (持ち主の許可 2026-11-26)。before は正の整数 (ミリ秒) のときだけ使う
     "GET feed": async (c) => {

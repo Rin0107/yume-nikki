@@ -200,6 +200,30 @@ describe("夢", () => {
     expect(feed.body).toEqual({ dreams: [] });
   });
 
+  test("通報した人・ミュートした人は、書いた人の GET dreams・export・mutes の答えに出ない", async () => {
+    const a = await signUp();
+    const b = await signUp();
+    for (const cookie of [a, b])
+      await call("POST", "/api/agree", { cookie, body: { version: TERMS_VERSION } });
+    const handleB = (await call("GET", "/api/profile", { cookie: b })).body.handle as string;
+    const id = (
+      await call("POST", "/api/dreams", {
+        cookie: a,
+        body: { body: "空を泳いだ", dreamtOn: "2026-11-28", isPublic: true },
+      })
+    ).body.id as string;
+    expect((await call("POST", `/api/dreams/${id}/report`, { cookie: b })).body).toEqual({ ok: true });
+    expect((await call("POST", `/api/dreams/${id}/mute`, { cookie: b })).body).toEqual({ ok: true });
+    const users = d1.rows("SELECT id FROM users") as { id: string }[];
+    for (const path of ["/api/dreams", "/api/export", "/api/mutes"]) {
+      const text = JSON.stringify((await call("GET", path, { cookie: a })).body);
+      expect(text).not.toContain(handleB);
+      expect(text).not.toMatch(/report|mute[ds]?_?user/i);
+      for (const u of users) expect(text).not.toContain(u.id);
+    }
+    expect((await call("GET", "/api/mutes", { cookie: a })).body).toEqual({ mutes: [] });
+  });
+
   test("スタンプを押した人は、書いた人の GET dreams・GET feed の答えに出ない", async () => {
     const a = await signUp();
     const b = await signUp();
