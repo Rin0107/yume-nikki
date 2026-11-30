@@ -20,6 +20,16 @@ const DreamBody = z.string().trim().min(1).max(MAX_DREAM_CHARS);
 export const STAMPS_PER_HOUR = 120;
 const StampInput = z.object({ kind: z.enum(STAMP_KINDS) });
 const UnmuteInput = z.object({ handle: z.string().min(1).max(20) });
+export const REPORTS_PER_HOUR = 30;
+export const MUTES_PER_HOUR = 30;
+
+/** 1 時間あたりの回数の上限。超えていれば 429、通れば記録して null。 */
+async function throttle(c: Ctx, action: string, perHour: number): Promise<Response | null> {
+  if ((await c.store.countActionsSince(c.userId, action, c.now - 3_600_000)) >= perHour)
+    return json({ error: "少し時間をおいてから" }, 429);
+  await c.store.logAction(c.userId, action, c.now);
+  return null;
+}
 
 export const NewDreamInput = z.object({
   body: DreamBody,
@@ -134,12 +144,19 @@ export const ROUTES = new Map<string, Handler>(
       return r === "missing" ? notFound() : json({ ok: true, on: r === "on" });
     },
     // 通報: 公開の夢だけ。LIMITS.reportsToHide 人で非表示。誰が通報したかは書いた人に出さない
-    "POST dreams/:id/report": async (c) =>
-      (await c.store.report(c.userId, c.id, c.now)) ? json({ ok: true }) : notFound(),
-    // ミュート: その夢を書いた人を、自分の流れから見えなくする
+    // 1 時間に REPORTS_PER_HOUR 回まで (一人で流れを一気に非表示にできないように)
+    "POST dreams/:id/report": async (c) => {
+      const limited = await throttle(c, "report", REPORTS_PER_HOUR);
+      if (limited !== null) return limited;
+      return (await c.store.report(c.userId, c.id, c.now)) ? json({ ok: true }) : notFound();
+    },
+    // ミュート: その夢を書いた人を、自分の流れから見えなくする。1 時間に MUTES_PER_HOUR 回、全部で LIMITS.mutes 人まで
     "POST dreams/:id/mute": async (c) => {
+      const limited = await throttle(c, "mute", MUTES_PER_HOUR);
+      if (limited !== null) return limited;
       const r = await c.store.mute(c.userId, c.id, c.now);
       if (r === "missing") return notFound();
+      if (r === "limit") return bad(`ミュートは ${LIMITS.mutes} 人まで`);
       return r === "self" ? bad("自分はミュートできない") : json({ ok: true });
     },
     "GET mutes": async (c) => json({ mutes: await c.store.listMutes(c.userId) }),

@@ -224,6 +224,43 @@ describe("夢", () => {
     expect((await call("GET", "/api/mutes", { cookie: a })).body).toEqual({ mutes: [] });
   });
 
+  test("通報とミュートは 1 時間に 30 回まで (429)。ミュートは全部で 1000 人まで (400)", async () => {
+    const a = await signUp();
+    const b = await signUp();
+    for (const cookie of [a, b])
+      await call("POST", "/api/agree", { cookie, body: { version: TERMS_VERSION } });
+    const id = (
+      await call("POST", "/api/dreams", {
+        cookie: a,
+        body: { body: "空を泳いだ", dreamtOn: "2026-11-28", isPublic: true },
+      })
+    ).body.id as string;
+    for (const action of ["report", "mute"]) {
+      for (let i = 0; i < 30; i++)
+        expect((await call("POST", `/api/dreams/${id}/${action}`, { cookie: b })).res.status).toBe(200);
+      const r = await call("POST", `/api/dreams/${id}/${action}`, { cookie: b });
+      expect(r.res.status).toBe(429);
+      expect(r.body).toEqual({ error: "少し時間をおいてから" });
+    }
+    d1.db.exec("DELETE FROM actions");
+    d1.db.exec("DELETE FROM mutes");
+    // b (夢を書いていない人) が、もう 1000 人をミュートしている
+    const muter = (
+      d1.rows("SELECT user_id FROM profiles WHERE user_id NOT IN (SELECT user_id FROM dreams)") as {
+        user_id: string;
+      }[]
+    )[0]?.user_id as string;
+    const user = d1.db.prepare("INSERT INTO users (id, created_at) VALUES (?, 0)");
+    const mute = d1.db.prepare("INSERT INTO mutes (user_id, muted_user, created_at) VALUES (?, ?, 0)");
+    for (let i = 0; i < 1000; i++) {
+      user.run(`m${i}`);
+      mute.run(muter, `m${i}`);
+    }
+    const over = await call("POST", `/api/dreams/${id}/mute`, { cookie: b });
+    expect(over.res.status).toBe(400);
+    expect(over.body).toEqual({ error: "ミュートは 1000 人まで" });
+  });
+
   test("スタンプを押した人は、書いた人の GET dreams・GET feed の答えに出ない", async () => {
     const a = await signUp();
     const b = await signUp();

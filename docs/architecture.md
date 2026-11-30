@@ -37,8 +37,8 @@
 | GET/POST     | `/api/dreams`                | 一覧 / `{body(1〜500 字), dreamtOn, isPublic}` (同意が要る・個人が分かることは 400・1 時間に 30 件で 429)                                              |
 | PATCH/DELETE | `/api/dreams/:id`            | `{body?, isPublic?}` (同意と個人情報の検査は同じ) / 消す (付いたスタンプ・通報も)                                                                      |
 | POST         | `/api/dreams/:id/stamps`     | `{kind: seen\|scary\|odd\|nice}` → `{ok: true, on}` (公開の夢だけ。もう一度で外れる。同意が要る・1 時間に 120 回で 429)                                |
-| POST         | `/api/dreams/:id/report`     | 通報 → `{ok: true}` (公開の夢だけ。3 人で非表示。誰が通報したかは書いた人に出さない)                                                                   |
-| POST         | `/api/dreams/:id/mute`       | その夢を書いた人をミュート → `{ok: true}` (公開の夢だけ。自分は 400)                                                                                   |
+| POST         | `/api/dreams/:id/report`     | 通報 → `{ok: true}` (公開の夢だけ。3 人で非表示。1 時間に 30 回で 429。誰が通報したかは書いた人に出さない)                                             |
+| POST         | `/api/dreams/:id/mute`       | その夢を書いた人をミュート → `{ok: true}` (公開の夢だけ。自分は 400・1000 人まで・1 時間に 30 回で 429)                                                |
 | GET/DELETE   | `/api/mutes`                 | 自分がミュートした人 `{mutes: [{handle}]}` / `{handle}` で外す                                                                                         |
 | GET          | `/api/feed?before=`          | 新着の流れ。公開の夢を新しい順に 50 件 `{dreams: [{id, body, dreamtOn, handle, createdAt, stamps, mine}]}` (before はミリ秒。ミュートした人は出さない) |
 | GET          | `/api/export`                | 自分のユーザー名と夢 (非公開も) の JSON `{handle, dreams}`                                                                                             |

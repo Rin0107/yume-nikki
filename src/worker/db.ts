@@ -8,7 +8,7 @@ export interface DbEnv {
 }
 
 /** 1 人が持てる量の上限 (無料枠と、壊れたクライアントからサーバーを守る)。 */
-export const LIMITS = { dreams: 5000, feed: 50, reportsToHide: 3 } as const;
+export const LIMITS = { dreams: 5000, feed: 50, reportsToHide: 3, mutes: 1000 } as const;
 
 /** 新着の流れの 1 件。利用者 ID・公開の印・非表示の印は入れない。 */
 export interface PublicDream {
@@ -345,13 +345,19 @@ export class Store {
   }
 
   /** 公開の夢を書いた人を、自分の流れから見えなくする。誰をミュートしたかは書いた人に出さない。 */
-  async mute(userId: string, dreamId: string, now: number): Promise<"ok" | "missing" | "self"> {
+  /** ミュートが LIMITS.mutes 人に達していれば "limit"。 */
+  async mute(userId: string, dreamId: string, now: number): Promise<"ok" | "missing" | "self" | "limit"> {
     const row = await this.#db
       .prepare("SELECT user_id FROM dreams WHERE id = ? AND is_public = 1")
       .bind(dreamId)
       .first<{ user_id: string }>();
     if (row === null) return "missing";
     if (row.user_id === userId) return "self";
+    const have = await this.#db
+      .prepare("SELECT count(*) AS n FROM mutes WHERE user_id = ?")
+      .bind(userId)
+      .first<{ n: number }>();
+    if ((have as { n: number }).n >= LIMITS.mutes) return "limit";
     await this.#db
       .prepare("INSERT OR IGNORE INTO mutes (user_id, muted_user, created_at) VALUES (?, ?, ?)")
       .bind(userId, row.user_id, now)
@@ -363,9 +369,9 @@ export class Store {
   async listMutes(userId: string): Promise<{ handle: string }[]> {
     const { results } = await this.#db
       .prepare(
-        "SELECT p.handle FROM mutes m JOIN profiles p ON p.user_id = m.muted_user WHERE m.user_id = ? ORDER BY m.created_at",
+        "SELECT p.handle FROM mutes m JOIN profiles p ON p.user_id = m.muted_user WHERE m.user_id = ? ORDER BY m.created_at LIMIT ?",
       )
-      .bind(userId)
+      .bind(userId, LIMITS.mutes)
       .all<{ handle: string }>();
     return results.map((r) => ({ handle: r.handle }));
   }
