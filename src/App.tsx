@@ -63,16 +63,20 @@ function Agree({ version, onDone }: { version: number; onDone: () => void }) {
   };
   return (
     <main aria-label="同意">
-      <h1>はじめる前に</h1>
+      <h1 className="big">はじめる前に</h1>
       <LegalLinks />
-      <label>
-        <input type="checkbox" checked={checked} onChange={(e) => setChecked(e.target.checked)} />{" "}
+      <label className="field">
+        <input type="checkbox" checked={checked} onChange={(e) => setChecked(e.target.checked)} />
         利用規約とプライバシーポリシーに同意する
       </label>
-      <button type="button" disabled={!checked || busy} onClick={go}>
+      <button type="button" className="btn" disabled={!checked || busy} onClick={go}>
         同意してはじめる
       </button>
-      {error && <p role="alert">{error}</p>}
+      {error && (
+        <p role="alert" className="notice">
+          {error}
+        </p>
+      )}
     </main>
   );
 }

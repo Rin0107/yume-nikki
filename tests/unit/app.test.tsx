@@ -146,6 +146,16 @@ describe("ログインのあと", () => {
 });
 
 describe("同意", () => {
+  test("規約のシートは幕を押すと閉じる。シートの中を押しても閉じない", async () => {
+    routes.profile = () => [200, { handle: "ねむいアザラシ", agreedVersion: 0, termsVersion: 1 }];
+    const el = await render();
+    await click(button(el, "利用規約"));
+    await click(el.querySelector(".sheet h2"));
+    expect(el.querySelector('[role="dialog"]')).not.toBeNull();
+    await click(el.querySelector(".veil"));
+    expect(el.querySelector('[role="dialog"]')).toBeNull();
+  });
+
   test("ログインできて profile だけ読めないときは、黙って戻さず理由を出し、もう一度読める", async () => {
     let ok = false;
     routes.profile = () =>

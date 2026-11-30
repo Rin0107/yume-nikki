@@ -435,3 +435,12 @@ select {
     }
   }
 }
+
+/* 横に並べるボタン (規約とポリシー) */
+.links {
+  display: flex;
+  gap: var(--sp-1);
+}
+.links > * {
+  flex: 1;
+}
