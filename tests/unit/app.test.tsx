@@ -54,6 +54,14 @@ const click = async (el: Element | null | undefined) => {
 };
 const button = (root: HTMLElement, text: string) =>
   [...root.querySelectorAll("button")].find((b) => b.textContent === text);
+const sheet = (label: string) =>
+  document.querySelector<HTMLElement>(`[role="dialog"][aria-label="${label}"]`) as HTMLElement;
+/** 日記のタブを開き、右上の丸を押して、アカウントのシートを返す */
+async function account(el: HTMLElement): Promise<HTMLElement> {
+  await click(button(el.querySelector('nav[aria-label="画面"]') as HTMLElement, "日記"));
+  await click(el.querySelector('section[aria-label="日記"] button[aria-label="アカウント"]'));
+  return sheet("アカウント");
+}
 
 test("today は手元の日付 (YYYY-MM-DD)", () => {
   expect(today(new Date(2026, 0, 5))).toBe("2026-01-05");
@@ -96,45 +104,65 @@ describe("ログインの前", () => {
 });
 
 describe("ログインのあと", () => {
-  test("書く の画面と、ログアウトのボタンが出る", async () => {
+  test("書く の画面が出て、上の端にログアウトのボタンは置かない (アカウントのシートに移した)", async () => {
     const el = await render();
     expect(el.querySelector('section[aria-label="書く"]')).not.toBeNull();
-    expect(button(el, "ログアウト")).toBeDefined();
+    expect(button(el, "ログアウト")).toBeUndefined();
     expect(button(el, "はじめる")).toBeUndefined();
   });
 
   test("ログアウトで戻る (失敗しても)", async () => {
     let el = await render();
-    await click(button(el, "ログアウト"));
+    await click(button(await account(el), "ログアウト"));
     expect(calls).toContain("POST auth/logout");
     expect(button(el, "はじめる")).toBeDefined();
     document.body.replaceChildren();
     routes["auth/logout"] = () => [500, { error: "x" }];
     el = await render();
-    await click(button(el, "ログアウト"));
+    await click(button(await account(el), "ログアウト"));
     expect(button(el, "はじめる")).toBeDefined();
   });
 
-  test("アカウントを消す: 確かめてから消して戻る。やめれば消さない", async () => {
-    vi.stubGlobal(
-      "confirm",
-      vi.fn(() => false),
-    );
+  test("アカウントを削除: 確かめてから消して戻る。やめれば消さない", async () => {
+    const ask = vi.fn(() => false);
+    vi.stubGlobal("confirm", ask);
     let el = await render();
-    await click(button(el, "アカウントと全データを消す"));
+    await click(button(await account(el), "アカウントを削除"));
+    expect(ask).toHaveBeenCalledWith("アカウントと夢を全部消します。もとに戻せません");
     expect(calls).not.toContain("DELETE account");
     vi.stubGlobal(
       "confirm",
       vi.fn(() => true),
     );
-    await click(button(el, "アカウントと全データを消す"));
+    await click(button(sheet("アカウント"), "アカウントを削除"));
     expect(calls).toContain("DELETE account");
     expect(button(el, "はじめる")).toBeDefined();
     document.body.replaceChildren();
     routes.account = () => [500, { error: "x" }];
     el = await render();
-    await click(button(el, "アカウントと全データを消す"));
+    await click(button(await account(el), "アカウントを削除"));
     expect(button(el, "はじめる")).toBeDefined();
+  });
+
+  test("アカウントのシートは「閉じる」と幕で閉じ、シートの中を押しても閉じない", async () => {
+    const el = await render();
+    let s = await account(el);
+    await click(s.querySelector("span"));
+    expect(sheet("アカウント")).not.toBeNull();
+    await click(button(s, "閉じる"));
+    expect(sheet("アカウント")).toBeNull();
+    s = await account(el);
+    await click(s.parentElement);
+    expect(sheet("アカウント")).toBeNull();
+  });
+
+  test("ミュートしたユーザーは押しても今は何もしない", async () => {
+    const el = await render();
+    const s = await account(el);
+    const before = calls.length;
+    await click(button(s, "ミュートしたユーザー"));
+    expect(calls.length).toBe(before);
+    expect(sheet("アカウント")).not.toBeNull();
   });
 
   test("下のタブで 日記・みんなの夢 に切り替え、書く に戻る", async () => {
@@ -215,9 +243,11 @@ describe("ログインのあと", () => {
     expect(skyLine()[0]).toMatch(/^\d{1,2}\.\d{2} [A-Z]{3}$/);
   });
 
-  test("書き出しのリンク", async () => {
+  test("データをダウンロードのリンクはアカウントのシートの中", async () => {
     const el = await render();
-    const a = el.querySelector("a");
+    expect(el.querySelector('a[href="/api/export"]')).toBeNull();
+    const a = (await account(el)).querySelector("a");
+    expect(a?.textContent).toBe("データをダウンロード");
     expect(a?.getAttribute("href")).toBe("/api/export");
     expect(a?.getAttribute("download")).toBe("yume-nikki.json");
   });

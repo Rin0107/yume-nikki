@@ -1,6 +1,7 @@
 // 「日記」の画面。自分の夢を見た日ごとに新しい日から並べ、キーワードで探す。
 import { useEffect, useEffectEvent, useState } from "react";
 import { api, ApiError, type Dream, type Profile } from "./client";
+import { AccountSheet } from "./Account";
 import { EditSheet } from "./EditSheet";
 
 /** "2026-11-26" → "11月26日" */
@@ -24,6 +25,7 @@ export function byDay(dreams: readonly Dream[]): [string, Dream[]][] {
 }
 
 export function Diary({
+  profile,
   onWrite,
   onOut,
 }: {
@@ -36,6 +38,7 @@ export function Diary({
   const [query, setQuery] = useState("");
   const [attempt, setAttempt] = useState(0);
   const [editing, setEditing] = useState<Dream | null>(null);
+  const [account, setAccount] = useState(false);
   const fail = useEffectEvent((e: unknown) => {
     if (e instanceof ApiError && e.status === 401) onOut();
     else setError(e instanceof Error ? e.message : "失敗した");
@@ -55,8 +58,13 @@ export function Diary({
     <section aria-label="日記">
       <div className="sky">
         <span>わたしの夢 · {new Date().getMonth() + 1}月</span>
-        {/* 右上はアカウントの丸の場所 (アカウントのシートの task が足す) */}
-        <span />
+        {profile ? (
+          <button type="button" aria-label="アカウント" className="me" onClick={() => setAccount(true)}>
+            {profile.handle.slice(0, 1)}
+          </button>
+        ) : (
+          <span />
+        )}
       </div>
       {error ? (
         <>
@@ -111,6 +119,9 @@ export function Diary({
           onClose={() => setEditing(null)}
           onSaved={() => setAttempt((n) => n + 1)}
         />
+      )}
+      {account && profile && (
+        <AccountSheet profile={profile} onClose={() => setAccount(false)} onOut={onOut} />
       )}
     </section>
   );

@@ -296,7 +296,7 @@ article.item > p {
   min-height: 6rem;
   resize: none;
 }
-.sheet .danger {
+.sheet > .danger {
   align-self: center;
   background: none;
   border: 0;
