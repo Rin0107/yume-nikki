@@ -1,0 +1,87 @@
+// 「夢をなおす」のシート。日記の夢を押すと下から出て、文の直し・公開範囲の切り替え・消すができる。
+import { useState } from "react";
+import { api, type Dream } from "./client";
+import { findPersonalInfo } from "./pii";
+
+export function EditSheet({
+  dream,
+  onClose,
+  onSaved,
+}: {
+  dream: Dream;
+  onClose: () => void;
+  onSaved: () => void;
+}) {
+  const [text, setText] = useState(dream.body);
+  const [isPublic, setPublic] = useState(dream.isPublic);
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  const failed = (e: unknown) => {
+    setError(e instanceof Error ? e.message : "失敗した");
+    setBusy(false);
+  };
+  const done = () => {
+    onSaved();
+    onClose();
+  };
+  const save = () => {
+    const body = text.trim();
+    if (!body || busy) return;
+    const kind = findPersonalInfo(body);
+    if (kind) {
+      setError(`個人が分かること (${kind}) は書けません`);
+      return;
+    }
+    setError("");
+    setBusy(true);
+    api.updateDream(dream.id, { body, isPublic }).then(done, failed);
+  };
+  const remove = () => {
+    if (busy || !confirm("この夢を消します")) return;
+    setError("");
+    setBusy(true);
+    api.deleteDream(dream.id).then(done, failed);
+  };
+  return (
+    <div
+      className="veil"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+    >
+      <div role="dialog" aria-modal="true" aria-label="夢をなおす" className="sheet">
+        <div className="grab" aria-hidden="true" />
+        <div className="day">{Number(dream.dreamtOn.split("-")[2])}日の夢</div>
+        <textarea
+          className="well"
+          aria-label="夢"
+          maxLength={500}
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+        />
+        <div role="group" aria-label="公開範囲" className="toggle">
+          <button type="button" aria-pressed={!isPublic} onClick={() => setPublic(false)}>
+            自分だけ
+          </button>
+          <button type="button" aria-pressed={isPublic} onClick={() => setPublic(true)}>
+            みんなに公開
+          </button>
+        </div>
+        {error && (
+          <p role="alert" className="notice">
+            {error}
+          </p>
+        )}
+        <button type="button" className="btn" disabled={busy} onClick={save}>
+          保存
+        </button>
+        <button type="button" className="btn-sub" onClick={onClose}>
+          やめる
+        </button>
+        <button type="button" className="danger" disabled={busy} onClick={remove}>
+          消す
+        </button>
+      </div>
+    </div>
+  );
+}
