@@ -63,16 +63,20 @@ function Agree({ version, onDone }: { version: number; onDone: () => void }) {
   };
   return (
     <main aria-label="同意">
-      <h1>はじめる前に</h1>
+      <h1 className="big">はじめる前に</h1>
       <LegalLinks />
-      <label>
-        <input type="checkbox" checked={checked} onChange={(e) => setChecked(e.target.checked)} />{" "}
+      <label className="field">
+        <input type="checkbox" checked={checked} onChange={(e) => setChecked(e.target.checked)} />
         利用規約とプライバシーポリシーに同意する
       </label>
-      <button type="button" disabled={!checked || busy} onClick={go}>
+      <button type="button" className="btn" disabled={!checked || busy} onClick={go}>
         同意してはじめる
       </button>
-      {error && <p role="alert">{error}</p>}
+      {error && (
+        <p role="alert" className="notice">
+          {error}
+        </p>
+      )}
     </main>
   );
 }
@@ -85,18 +89,20 @@ function Welcome({ onIn }: { onIn: () => void }) {
   };
   return (
     <main>
-      <h1>{"yume-nikki"}</h1>
-      {/* prettier-ignore */}
-      <p data-testid="goal">{"規約に同意してパスキーでログインし、起き抜けの夢の断片を 10 秒で日記に残して見返せる。見せたい夢だけ公開すると新着の流れに並び、絵文字のスタンプで反応できる"}</p>
-      <p>ログインはパスキーだけ。パスワードもメールアドレスも要りません。</p>
+      <h1>夢日記</h1>
+      <p>起きてすぐの夢の断片を、10 秒で残す</p>
       {/* パスキーに名前を付けさせない (持ち主の指定、2026-11-26)。端末の一覧にはアプリの名前で出る */}
-      <button type="button" onClick={run(() => register("yume-nikki"))}>
+      <button type="button" className="btn" onClick={run(() => register("yume-nikki"))}>
         はじめる
       </button>
-      <button type="button" onClick={run(login)}>
+      <button type="button" className="btn-sub" onClick={run(login)}>
         パスキーでログイン
       </button>
-      {error && <p role="alert">{error}</p>}
+      {error && (
+        <p role="alert" className="notice">
+          {error}
+        </p>
+      )}
       <LegalLinks />
     </main>
   );

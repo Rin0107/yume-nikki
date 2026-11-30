@@ -66,11 +66,10 @@ describe("ログインの前", () => {
     routes.me = () => [401, { error: "ログインしていない" }];
   });
 
-  test("目標と、パスキーで始める・ログインのボタン", async () => {
+  test("見出しと一言のキャッチと、パスキーで始める・ログインのボタン", async () => {
     const el = await render();
-    expect(el.querySelector("h1")?.textContent).toBe("yume-nikki");
-    // prettier-ignore
-    expect(el.querySelector('[data-testid="goal"]')?.textContent).toBe("規約に同意してパスキーでログインし、起き抜けの夢の断片を 10 秒で日記に残して見返せる。見せたい夢だけ公開すると新着の流れに並び、絵文字のスタンプで反応できる");
+    expect(el.querySelector("h1")?.textContent).toBe("夢日記");
+    expect(el.querySelector("h1 + p")?.textContent).toBe("起きてすぐの夢の断片を、10 秒で残す");
     expect(button(el, "はじめる")).toBeDefined();
     expect(button(el, "パスキーでログイン")).toBeDefined();
   });
@@ -147,6 +146,16 @@ describe("ログインのあと", () => {
 });
 
 describe("同意", () => {
+  test("規約のシートは幕を押すと閉じる。シートの中を押しても閉じない", async () => {
+    routes.profile = () => [200, { handle: "ねむいアザラシ", agreedVersion: 0, termsVersion: 1 }];
+    const el = await render();
+    await click(button(el, "利用規約"));
+    await click(el.querySelector(".sheet h2"));
+    expect(el.querySelector('[role="dialog"]')).not.toBeNull();
+    await click(el.querySelector(".veil"));
+    expect(el.querySelector('[role="dialog"]')).toBeNull();
+  });
+
   test("ログインできて profile だけ読めないときは、黙って戻さず理由を出し、もう一度読める", async () => {
     let ok = false;
     routes.profile = () =>

@@ -80,12 +80,16 @@ function Privacy() {
 
 function Sheet({ title, onClose, children }: { title: Doc; onClose: () => void; children: ReactNode }) {
   return (
-    <div role="dialog" aria-modal="true" aria-label={title} className="sheet">
-      <h2>{title}</h2>
-      {children}
-      <button type="button" onClick={onClose}>
-        閉じる
-      </button>
+    // 幕を押せば閉じる (シートの中を押したときは閉じない)。キーボードでは「閉じる」を使う
+    <div className="veil" onClick={(e) => e.target === e.currentTarget && onClose()}>
+      <div role="dialog" aria-modal="true" aria-label={title} className="sheet">
+        <div className="grab" aria-hidden="true" />
+        <h2>{title}</h2>
+        {children}
+        <button type="button" className="btn-sub" onClick={onClose}>
+          閉じる
+        </button>
+      </div>
     </div>
   );
 }
@@ -95,12 +99,14 @@ export function LegalLinks() {
   const close = () => setOpen(null);
   return (
     <>
-      <button type="button" onClick={() => setOpen("利用規約")}>
-        利用規約
-      </button>
-      <button type="button" onClick={() => setOpen("プライバシーポリシー")}>
-        プライバシーポリシー
-      </button>
+      <div className="links">
+        <button type="button" className="btn-sub" onClick={() => setOpen("利用規約")}>
+          利用規約
+        </button>
+        <button type="button" className="btn-sub" onClick={() => setOpen("プライバシーポリシー")}>
+          プライバシーポリシー
+        </button>
+      </div>
       {open && (
         <Sheet title={open} onClose={close}>
           {open === "利用規約" ? <Terms /> : <Privacy />}
