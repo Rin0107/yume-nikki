@@ -80,21 +80,27 @@ function Privacy() {
 
 function Sheet({ title, onClose, children }: { title: Doc; onClose: () => void; children: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null);
-  const closeRef = useRef(onClose);
-  closeRef.current = onClose;
   // 開いたら焦点をシートの中へ。Esc で閉じ、閉じたら押したボタンへ焦点を戻す
   useEffect(() => {
-    const back = document.activeElement as HTMLElement | null;
-    ref.current?.focus();
+    const sheet = ref.current;
+    const active = document.activeElement;
+    // 押してもボタンに焦点が移らない端末 (Safari など) では、題と同じ名前のボタンへ戻す
+    const back =
+      active instanceof HTMLElement && active !== document.body
+        ? active
+        : Array.from(sheet?.parentElement?.previousElementSibling?.querySelectorAll("button") ?? []).find(
+            (b) => b.textContent === title,
+          );
+    sheet?.focus();
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") closeRef.current();
+      if (e.key === "Escape") onClose();
     };
     document.addEventListener("keydown", onKey);
     return () => {
       document.removeEventListener("keydown", onKey);
       back?.focus();
     };
-  }, []);
+  }, [title, onClose]);
   return (
     // 幕を押せば閉じる (シートの中を押したときは閉じない)。キーボードでは Esc か「閉じる」
     <div className="veil" onClick={(e) => e.target === e.currentTarget && onClose()}>
