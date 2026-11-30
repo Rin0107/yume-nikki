@@ -6,6 +6,9 @@ import { STAMPS, type StampKind } from "./stamps";
 import { sky } from "./sun";
 import { relativeTime } from "./time";
 
+/** サーバーが 1 回に返す夢の数 (LIMITS.feed)。これだけ返ってきたら、続きがあるかもしれない */
+const PAGE = 50;
+
 export function Feed({ onOut }: { onOut: () => void }) {
   const [dreams, setDreams] = useState<PublicDream[] | null>(null);
   const [error, setError] = useState("");
@@ -15,9 +18,40 @@ export function Feed({ onOut }: { onOut: () => void }) {
   });
   // 開いたときと、ミュートしたあとに読む
   const [load, setLoad] = useState(0);
+  const [more, setMore] = useState(false);
   useEffect(() => {
-    api.feed().then(setDreams, (e: unknown) => fail(e));
+    api.feed().then(
+      (list) => {
+        setDreams(list);
+        setMore(list.length === PAGE);
+      },
+      (e: unknown) => fail(e),
+    );
   }, [load]);
+  // 「もっと見る」: 今出ている最後の夢より前を読んで下に足す。失敗しても一覧はそのまま
+  const [busy, setBusy] = useState(false);
+  const [moreError, setMoreError] = useState("");
+  const readMore = () => {
+    const last = dreams?.at(-1);
+    if (busy || !last) return;
+    setMoreError("");
+    setBusy(true);
+    api.feed(last.createdAt).then(
+      (next) => {
+        setDreams((all) => {
+          const have = new Set(all?.map((x) => x.id));
+          return [...(all ?? []), ...next.filter((x) => !have.has(x.id))];
+        });
+        setMore(next.length >= PAGE);
+        setBusy(false);
+      },
+      (e: unknown) => {
+        setBusy(false);
+        if (e instanceof ApiError && e.status === 401) onOut();
+        else setMoreError(e instanceof Error ? e.message : "失敗した");
+      },
+    );
+  };
   // 開いた時刻で「何分前」を数える (描くたびに時計を読まない)
   const [now] = useState(() => Date.now());
   // 「その他」を開いている夢 (一度に 1 つだけ)
@@ -78,6 +112,16 @@ export function Feed({ onOut }: { onOut: () => void }) {
             )}
           </article>
         ))
+      )}
+      {!error && more && (
+        <button type="button" className="btn-sub" disabled={busy} onClick={readMore}>
+          もっと見る
+        </button>
+      )}
+      {moreError && (
+        <p role="alert" className="notice">
+          {moreError}
+        </p>
       )}
     </section>
   );
