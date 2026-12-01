@@ -35,10 +35,13 @@ test("AC-2: 夢は article.item で、名前と時刻は .meta の中", async ()
   }
 });
 
-test("AC-3: 流れが空のときは .empty に「まだ公開された夢はありません」", async () => {
+test("AC-3: 流れが空のときは .empty を出さず見本の article[data-sample] が .item で並ぶ", async () => {
   w.routes.feed = () => [200, { dreams: [] }];
   const el = await render();
   await tab(el, "みんなの夢");
-  expect(feed(el).querySelector(".empty")?.textContent).toContain("まだ公開された夢はありません");
+  expect(feed(el).querySelector(".empty")).toBeNull();
+  const s = [...feed(el).querySelectorAll("article[data-sample]")];
+  expect(s.length).toBeGreaterThan(0);
+  expect(s.every((a) => a.classList.contains("item"))).toBe(true);
   expect(el.querySelectorAll("[style]").length).toBe(0);
 });
