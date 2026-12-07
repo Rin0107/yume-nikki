@@ -27,7 +27,7 @@
 `--r-well: 20px` (書く欄)・`--r-card: 18px` (カード・知らせ)・`--r-btn: 16px` (ボタン)・`--r-sheet: 22px` (シートの上の角)・`--r-field: 12px` (入力の行・設定の行の束)・`--r-pill: 99px` (丸い切り替え・印)
 
 ### 文字
-書体は端末のフォント: `"Hiragino Maru Gothic ProN", "Zen Maru Gothic", system-ui, sans-serif` (外から読まない)。
+書体は Zen Maru Gothic (OFL、@fontsource/zen-maru-gothic を repo の依存にして自分の配信から出す。外から読まない)。太さは 400・500・700
 大きさの段: `--fs-xs: 0.6875rem` (印・スタンプ)・`--fs-s: 0.75rem` (上の段・名前と時刻・タブ)・`--fs-m: 0.875rem` (本文・ボタン)・`--fs-l: 1.125rem` (問いかけ)。行の高さ `--lh: 1.75`。
 
 ### 余白

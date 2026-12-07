@@ -24,7 +24,7 @@
 }
 :root {
   color-scheme: dark;
-  font-family: "Hiragino Maru Gothic ProN", "Zen Maru Gothic", system-ui, sans-serif;
+  font-family: "Zen Maru Gothic", "Hiragino Maru Gothic ProN", system-ui, sans-serif;
   --danger: #f29b8f;
   --veil: rgba(6, 7, 14, 0.55);
   --r-well: 20px;
