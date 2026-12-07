@@ -12,7 +12,7 @@ import { relativeTime } from "./time";
 /** サーバーが 1 回に返す夢の数 (LIMITS.feed)。これだけ返ってきたら、続きがあるかもしれない */
 const PAGE = 50;
 
-export function Feed({ onOut }: { onOut: () => void }) {
+export function Feed({ onOut, me }: { onOut: () => void; me: string }) {
   const [dreams, setDreams] = useState<PublicDream[] | null>(null);
   const [error, setError] = useState("");
   const fail = useEffectEvent((e: unknown) => {
@@ -87,36 +87,42 @@ export function Feed({ onOut }: { onOut: () => void }) {
       ) : dreams === null ? (
         <p className="empty">読み込み中</p>
       ) : (
-        dreams.map((d) => (
-          <article key={d.id} className="item" data-dream={d.id}>
-            <div className="meta">
-              <span className="who">
-                {d.handle} · {relativeTime(d.createdAt, now)}
-              </span>
-              <button
-                type="button"
-                aria-label="その他"
-                aria-expanded={menu === d.id}
-                onClick={() => setMenu((m) => (m === d.id ? null : d.id))}
-              >
-                …
-              </button>
-            </div>
-            <p>{d.body}</p>
-            <Stamps
-              dream={d}
-              onChange={(next) => setDreams((all) => all?.map((x) => (x.id === next.id ? next : x)) ?? all)}
-            />
-            {menu === d.id && (
-              <More
-                id={d.id}
-                onClose={() => setMenu(null)}
-                onReported={() => reported(d.id)}
-                onMuted={muted}
+        dreams.map((d) => {
+          // 自分の夢 (ユーザー名は一意) には「その他」(通報・ミュート) を出さない
+          const own = me !== "" && d.handle === me;
+          return (
+            <article key={d.id} className="item" data-dream={d.id}>
+              <div className="meta">
+                <span className="who">
+                  {d.handle} · {relativeTime(d.createdAt, now)}
+                </span>
+                {!own && (
+                  <button
+                    type="button"
+                    aria-label="その他"
+                    aria-expanded={menu === d.id}
+                    onClick={() => setMenu((m) => (m === d.id ? null : d.id))}
+                  >
+                    …
+                  </button>
+                )}
+              </div>
+              <p>{d.body}</p>
+              <Stamps
+                dream={d}
+                onChange={(next) => setDreams((all) => all?.map((x) => (x.id === next.id ? next : x)) ?? all)}
               />
-            )}
-          </article>
-        ))
+              {!own && menu === d.id && (
+                <More
+                  id={d.id}
+                  onClose={() => setMenu(null)}
+                  onReported={() => reported(d.id)}
+                  onMuted={muted}
+                />
+              )}
+            </article>
+          );
+        })
       )}
       {showSamples &&
         samples.map((d) => (
