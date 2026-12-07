@@ -62,11 +62,12 @@ test("AC-3: 個人が分かることを書いて保存しようとすると、�
 test("AC-4: 「消す」は確かめてから消し、シートが閉じる。確かめで止めれば消さない", async () => {
   const el = await render();
   let sheet = await open(el, "d3");
-  vi.mocked(confirm).mockReturnValueOnce(false);
-  await click(button(sheet, "消す"));
+  await click(button(sheet, "この夢を消す"));
+  await click(button(document.querySelector('[role="alertdialog"]') as Element, "やめる"));
   expect(w.calls.filter((c) => c.startsWith("DELETE"))).toEqual([]);
   sheet = dialog("夢をなおす") as HTMLElement;
-  await click(button(sheet, "消す"));
+  await click(button(sheet, "この夢を消す"));
+  await click(button(document.querySelector('[role="alertdialog"]') as Element, "消す"));
   expect(w.calls).toContain("DELETE dreams/d3");
   expect(dialog("夢をなおす")).toBeNull();
 });
