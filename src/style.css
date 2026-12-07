@@ -437,6 +437,16 @@ article.item > p {
 .tabs [aria-current="page"] {
   color: var(--acc);
 }
+.tabs i {
+  display: block;
+  width: 18px;
+  height: 18px;
+  border-radius: 6px;
+  background: var(--chip);
+}
+.tabs [aria-current="page"] i {
+  background: var(--acc);
+}
 
 /* 入力欄とチェックの行 */
 .field {
