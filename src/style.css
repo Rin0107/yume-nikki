@@ -118,6 +118,12 @@ select {
 }
 
 /* 書く */
+.write {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  min-height: calc(100dvh - 5.25rem - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+}
 .well {
   box-sizing: border-box;
   width: 100%;
@@ -129,6 +135,10 @@ select {
   font-size: var(--fs-m);
   line-height: var(--lh);
   resize: vertical;
+}
+.write .well {
+  flex: 1;
+  resize: none;
 }
 .well::placeholder {
   color: var(--sub);

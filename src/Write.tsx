@@ -52,7 +52,7 @@ export function Write() {
     );
   };
   return (
-    <section aria-label="書く">
+    <section aria-label="書く" className="write">
       <div className="sky">
         <span>{date}</span>
         <span className="sun">
