@@ -286,6 +286,7 @@ function Stamps({
               key={s.kind}
               type="button"
               aria-label={s.label}
+              aria-pressed={dream.mine.includes(s.kind)}
               title={s.label}
               onClick={() => press(s.kind)}
             >
