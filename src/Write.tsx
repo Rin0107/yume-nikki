@@ -52,10 +52,13 @@ export function Write() {
     );
   };
   return (
-    <section aria-label="書く">
+    <section aria-label="書く" className="write">
       <div className="sky">
         <span>{date}</span>
-        <span>{sun}</span>
+        <span className="sun">
+          <i aria-hidden="true" />
+          {sun}
+        </span>
       </div>
       <h2 className="big">
         どんな夢を
@@ -79,7 +82,7 @@ export function Write() {
           みんなに公開
         </button>
       </div>
-      <button type="button" className="btn" disabled={busy} onClick={send}>
+      <button type="button" className="btn" disabled={busy || !text.trim()} onClick={send}>
         {isPublic ? "残して公開する" : "日記に残す"}
       </button>
       {error && (
