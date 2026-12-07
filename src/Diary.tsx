@@ -96,23 +96,27 @@ export function Diary({
             value={query}
             onChange={(e) => setQuery(e.target.value)}
           />
-          {byDay(shown).map(([day, list]) => (
-            <div key={day}>
-              <h3 className="meta">{dayLabel(day)}</h3>
-              {list.map((d) => (
-                <button
-                  key={d.id}
-                  type="button"
-                  data-dream={d.id}
-                  className="item tap"
-                  onClick={() => setEditing(d)}
-                >
-                  {d.body}
-                  {d.isPublic && <span className="badge">公開中</span>}
-                </button>
-              ))}
-            </div>
-          ))}
+          {shown.length === 0 ? (
+            <p className="empty">見つかりません</p>
+          ) : (
+            byDay(shown).map(([day, list]) => (
+              <div key={day}>
+                <h3 className="meta">{dayLabel(day)}</h3>
+                {list.map((d) => (
+                  <button
+                    key={d.id}
+                    type="button"
+                    data-dream={d.id}
+                    className="item tap"
+                    onClick={() => setEditing(d)}
+                  >
+                    {d.body}
+                    {d.isPublic && <span className="badge">公開中</span>}
+                  </button>
+                ))}
+              </div>
+            ))
+          )}
         </>
       )}
       {editing && (
