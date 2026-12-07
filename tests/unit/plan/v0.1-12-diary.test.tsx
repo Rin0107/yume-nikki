@@ -15,7 +15,11 @@ beforeEach(() => {
 afterEach(teardown);
 
 const diary = (el: Element) => el.querySelector('section[aria-label="日記"]') as HTMLElement;
-const days = (el: Element) => [...diary(el).querySelectorAll("h3")].map((h) => h.textContent?.trim());
+const days = (el: Element) => [
+  ...new Set(
+    [...diary(el).querySelectorAll(".item .day > span:first-child")].map((s) => s.textContent?.trim()),
+  ),
+];
 const items = (el: Element) => [...diary(el).querySelectorAll<HTMLButtonElement>("button[data-dream]")];
 
 test("AC-1: 日記のタブで、夢が見た日ごとに新しい日から並ぶ (日付は「11月26日」の形)", async () => {

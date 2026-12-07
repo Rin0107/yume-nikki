@@ -24,7 +24,7 @@
 }
 :root {
   color-scheme: dark;
-  font-family: "Hiragino Maru Gothic ProN", "Zen Maru Gothic", system-ui, sans-serif;
+  font-family: "Zen Maru Gothic", "Hiragino Maru Gothic ProN", system-ui, sans-serif;
   --danger: #f29b8f;
   --veil: rgba(6, 7, 14, 0.55);
   --r-well: 20px;
@@ -37,6 +37,7 @@
   --fs-s: 0.75rem;
   --fs-m: 0.875rem;
   --fs-l: 1.125rem;
+  --fs-xl: 1.5rem;
   --sp-0: 0.25rem;
   --sp-1: 0.5rem;
   --sp-2: 0.75rem;
@@ -51,6 +52,14 @@ body {
   margin: 0;
   font-size: var(--fs-m);
   line-height: var(--lh);
+}
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background: var(--bg);
+  pointer-events: none;
 }
 main {
   max-width: 40rem;
@@ -86,6 +95,22 @@ select {
   color: var(--sub);
   letter-spacing: 0.06em;
 }
+.sun {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-0);
+}
+.sun i {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--acc);
+}
+:root:not([data-sky="dawn"]) .sun i {
+  background: transparent;
+  box-shadow: inset -3px 0 0 0 var(--acc);
+}
 .big {
   font-size: var(--fs-l);
   font-weight: 500;
@@ -94,6 +119,12 @@ select {
 }
 
 /* 書く */
+.write {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  min-height: calc(100dvh - 5.25rem - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+}
 .well {
   box-sizing: border-box;
   width: 100%;
@@ -105,6 +136,10 @@ select {
   font-size: var(--fs-m);
   line-height: var(--lh);
   resize: vertical;
+}
+.write .well {
+  flex: 1;
+  resize: none;
 }
 .well::placeholder {
   color: var(--sub);
@@ -157,6 +192,13 @@ select {
   cursor: default;
 }
 
+/* みんなの夢・日記: カードを縦に並べ、間をあける */
+.feed,
+.diary {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+}
 /* 夢のカード */
 .item {
   box-sizing: border-box;
@@ -166,6 +208,17 @@ select {
   border: 1px solid var(--cardline);
   font-size: var(--fs-m);
   line-height: var(--lh);
+}
+.item .day {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: var(--fs-xs);
+  color: var(--sub);
+  margin-bottom: 2px;
+}
+.item .body {
+  display: block;
 }
 .tap {
   cursor: pointer;
@@ -338,14 +391,14 @@ article.item > p {
   align-self: center;
 }
 /* アカウントのシートのユーザー名。押すとその場で入力欄と「保存」になる */
-.sheet > .name {
+.who .name {
   display: flex;
   align-items: center;
   gap: var(--sp-1);
   font-size: var(--fs-l);
   font-weight: 700;
 }
-.sheet > button.name {
+.who button.name {
   background: none;
   border: 0;
   padding: var(--sp-1) 0;
@@ -353,14 +406,30 @@ article.item > p {
   text-align: left;
   cursor: pointer;
 }
-.sheet > form.name .btn {
+.who form.name .btn {
   width: auto;
 }
-.sheet > form.name [role="alert"] {
+.who form.name [role="alert"] {
   flex-basis: 100%;
 }
-.sheet > form.name {
+.who form.name {
   flex-wrap: wrap;
+  flex: 1;
+}
+/* アカウントのシートの上: 頭の字の丸とユーザー名 */
+.who {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+}
+.who .me {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  font-size: var(--fs-l);
+  cursor: default;
 }
 .rows {
   display: flex;
@@ -371,7 +440,8 @@ article.item > p {
 }
 .rows > button,
 .rows > a,
-.rows > label {
+.rows > label,
+.rows > .row {
   display: flex;
   justify-content: space-between;
   text-align: left;
@@ -384,6 +454,9 @@ article.item > p {
   border-bottom: 1px solid var(--cardline);
   cursor: pointer;
 }
+.rows > .row {
+  cursor: default;
+}
 .rows > :last-child {
   border-bottom: 0;
 }
@@ -393,6 +466,26 @@ article.item > p {
 .danger,
 .rows .danger {
   color: var(--danger);
+}
+/* 確かめのシート (Confirm): アカウントのシートの上に重ねる。主の操作は塗りの .btn.danger */
+.veil.confirm {
+  z-index: 20;
+}
+.btn.danger {
+  background: var(--danger);
+  color: var(--accink);
+}
+/* シートの直の子の .danger は字のボタンになるので、塗りの .btn.danger は .btn の形に戻す */
+.sheet > .btn.danger {
+  align-self: stretch;
+  padding: var(--sp-2);
+  font-size: var(--fs-m);
+  text-decoration: none;
+}
+.sheet h2 {
+  margin: 0;
+  font-size: var(--fs-l);
+  font-weight: 500;
 }
 .me {
   width: 28px;
@@ -416,7 +509,9 @@ article.item > p {
   display: flex;
   justify-content: space-around;
   padding: var(--sp-1) var(--sp-3) calc(var(--sp-1) + env(safe-area-inset-bottom));
-  background: var(--bg);
+  background: transparent;
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
   border-top: 1px solid var(--cardline);
   font-size: var(--fs-s);
   z-index: 5;
@@ -436,6 +531,16 @@ article.item > p {
 }
 .tabs [aria-current="page"] {
   color: var(--acc);
+}
+.tabs i {
+  display: block;
+  width: 18px;
+  height: 18px;
+  border-radius: 6px;
+  background: var(--chip);
+}
+.tabs [aria-current="page"] i {
+  background: var(--acc);
 }
 
 /* 入力欄とチェックの行 */
@@ -463,7 +568,37 @@ article.item > p {
   border-color: var(--acc);
 }
 .field input[type="checkbox"] {
-  accent-color: var(--acc);
+  appearance: none;
+  -webkit-appearance: none;
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  border-radius: 6px;
+  border: 1.5px solid var(--acc);
+  background: transparent;
+  display: grid;
+  place-content: center;
+  cursor: pointer;
+}
+.field input[type="checkbox"]:checked {
+  background: var(--acc);
+}
+.field input[type="checkbox"]:checked::after {
+  content: "✓";
+  color: var(--accink);
+  font-size: var(--fs-s);
+  font-weight: 700;
+}
+
+/* 同意の画面: 画面の縦の真ん中にまとめ、見出しは大きな字 */
+.agree {
+  min-height: 100dvh;
+  justify-content: center;
+}
+.agree h1 {
+  font-size: var(--fs-xl);
+  text-align: center;
 }
 
 /* 状態 */
@@ -530,14 +665,90 @@ article.item > p {
   white-space: nowrap;
   text-decoration: underline;
 }
-/* アカウントのシートの「地域」: 行の右に小さな選ぶ欄 */
+/* アカウントのシートの「地域」: 行の右に --sub の小さな字で今の値と「›」 (ブラウザの既定の select の見た目は消す) */
 .rows > label {
   align-items: center;
   cursor: default;
 }
-.rows > label .field {
-  width: auto;
-  padding: var(--sp-0) var(--sp-1);
-  color: inherit;
+.rows > label select {
+  appearance: none;
+  -webkit-appearance: none;
+  background: transparent;
+  border: 0;
+  color: var(--sub);
+  text-align: right;
+  padding: 0;
   font: inherit;
+  width: auto;
+  margin-left: auto;
+  cursor: pointer;
+}
+.rows > label::after {
+  content: "›";
+  color: var(--sub);
+  margin-left: var(--sp-0);
+}
+
+/* アカウントのシートの「ミュートしたユーザー」の一覧 */
+.mutes {
+  list-style: none;
+  margin: 0;
+  padding: 0 var(--sp-2);
+  background: var(--chip);
+  border-bottom: 1px solid var(--cardline);
+}
+.mutes li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: var(--sp-1) 0;
+  font-size: var(--fs-m);
+}
+.mutes button {
+  background: none;
+  border: 0;
+  color: var(--acc);
+  font-size: var(--fs-s);
+  cursor: pointer;
+}
+
+/* アカウントのシートの「ミュートしたユーザー」の一覧 */
+.mutes {
+  list-style: none;
+  margin: 0;
+  padding: 0 var(--sp-2);
+  background: var(--chip);
+  border-bottom: 1px solid var(--cardline);
+}
+.mutes li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: var(--sp-1) 0;
+  font-size: var(--fs-m);
+}
+.mutes button {
+  background: none;
+  border: 0;
+  color: var(--acc);
+  font-size: var(--fs-s);
+  cursor: pointer;
+}
+
+/* はじめの画面: アイコン → 名前 → 一言 → ボタンを画面の縦の真ん中に */
+.welcome {
+  min-height: 100dvh;
+  justify-content: center;
+  text-align: center;
+}
+.welcome h1 {
+  font-size: var(--fs-xl);
+}
+.logo {
+  align-self: center;
+  border-radius: var(--r-sheet);
+}
+.tagline {
+  margin: 0 0 var(--sp-3);
+  color: var(--sub);
 }
