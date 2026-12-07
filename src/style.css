@@ -52,6 +52,14 @@ body {
   font-size: var(--fs-m);
   line-height: var(--lh);
 }
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background: var(--bg);
+  pointer-events: none;
+}
 main {
   max-width: 40rem;
   margin: 0 auto;
@@ -86,6 +94,22 @@ select {
   color: var(--sub);
   letter-spacing: 0.06em;
 }
+.sun {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-0);
+}
+.sun i {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--acc);
+}
+:root:not([data-sky="dawn"]) .sun i {
+  background: transparent;
+  box-shadow: inset -3px 0 0 0 var(--acc);
+}
 .big {
   font-size: var(--fs-l);
   font-weight: 500;
@@ -94,6 +118,12 @@ select {
 }
 
 /* 書く */
+.write {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  min-height: calc(100dvh - 5.25rem - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+}
 .well {
   box-sizing: border-box;
   width: 100%;
@@ -105,6 +135,10 @@ select {
   font-size: var(--fs-m);
   line-height: var(--lh);
   resize: vertical;
+}
+.write .well {
+  flex: 1;
+  resize: none;
 }
 .well::placeholder {
   color: var(--sub);
@@ -416,7 +450,9 @@ article.item > p {
   display: flex;
   justify-content: space-around;
   padding: var(--sp-1) var(--sp-3) calc(var(--sp-1) + env(safe-area-inset-bottom));
-  background: var(--bg);
+  background: transparent;
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
   border-top: 1px solid var(--cardline);
   font-size: var(--fs-s);
   z-index: 5;
@@ -436,6 +472,16 @@ article.item > p {
 }
 .tabs [aria-current="page"] {
   color: var(--acc);
+}
+.tabs i {
+  display: block;
+  width: 18px;
+  height: 18px;
+  border-radius: 6px;
+  background: var(--chip);
+}
+.tabs [aria-current="page"] i {
+  background: var(--acc);
 }
 
 /* 入力欄とチェックの行 */
