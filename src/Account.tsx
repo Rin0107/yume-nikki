@@ -80,8 +80,7 @@ export function AccountSheet({
             <div className="row">
               パスキー<span>登録済み</span>
             </div>
-            {/* ミュートしたユーザーの一覧は次の task */}
-            <button type="button">ミュートしたユーザー</button>
+            <Mutes />
             <button type="button" onClick={logout}>
               ログアウト
             </button>
@@ -111,6 +110,56 @@ export function AccountSheet({
           }}
           onNo={() => setAsking(false)}
         />
+      )}
+    </>
+  );
+}
+
+/** ミュートしたユーザー。押すと一覧を読んですぐ下に出し、もう一度押すと閉じる。1 人ずつミュートをやめられる */
+function Mutes() {
+  const [list, setList] = useState<{ handle: string }[] | null>(null);
+  const [open, setOpen] = useState(false);
+  const [error, setError] = useState("");
+  const fail = (e: unknown) => setError(e instanceof Error ? e.message : "失敗した");
+  const reload = () => api.mutes().then(setList, fail);
+  const toggle = () => {
+    setError("");
+    if (open) {
+      setOpen(false);
+      return;
+    }
+    setOpen(true);
+    void reload();
+  };
+  const unmute = (handle: string) => {
+    setError("");
+    api.unmute(handle).then(reload, fail);
+  };
+  return (
+    <>
+      <button type="button" aria-expanded={open} onClick={toggle}>
+        ミュートしたユーザー
+      </button>
+      {open && list && (
+        <ul aria-label="ミュートしたユーザー" className="mutes">
+          {list.length === 0 ? (
+            <li>いません</li>
+          ) : (
+            list.map((m) => (
+              <li key={m.handle}>
+                <span>{m.handle}</span>
+                <button type="button" onClick={() => unmute(m.handle)}>
+                  ミュートをやめる
+                </button>
+              </li>
+            ))
+          )}
+        </ul>
+      )}
+      {error && (
+        <span role="alert" className="notice">
+          {error}
+        </span>
       )}
     </>
   );

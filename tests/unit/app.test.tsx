@@ -161,15 +161,6 @@ describe("ログインのあと", () => {
     expect(sheet("アカウント")).toBeNull();
   });
 
-  test("ミュートしたユーザーは押しても今は何もしない", async () => {
-    const el = await render();
-    const s = await account(el);
-    const before = calls.length;
-    await click(button(s, "ミュートしたユーザー"));
-    expect(calls.length).toBe(before);
-    expect(sheet("アカウント")).not.toBeNull();
-  });
-
   test("下のタブで 日記・みんなの夢 に切り替え、書く に戻る", async () => {
     const el = await render();
     const nav = el.querySelector('nav[aria-label="画面"]') as HTMLElement;
