@@ -80,13 +80,30 @@ export function Write() {
         autoFocus
         maxLength={500}
         value={text}
-        onChange={(e) => setText(e.target.value)}
+        onChange={(e) => {
+          setText(e.target.value);
+          setError("");
+        }}
       />
       <div role="group" aria-label="公開範囲" className="toggle">
-        <button type="button" aria-pressed={!isPublic} onClick={() => setPublic(false)}>
+        <button
+          type="button"
+          aria-pressed={!isPublic}
+          onClick={() => {
+            setPublic(false);
+            setError("");
+          }}
+        >
           自分だけ
         </button>
-        <button type="button" aria-pressed={isPublic} onClick={() => setPublic(true)}>
+        <button
+          type="button"
+          aria-pressed={isPublic}
+          onClick={() => {
+            setPublic(true);
+            setError("");
+          }}
+        >
           みんなに公開
         </button>
       </div>
