@@ -123,6 +123,7 @@ export function Feed({ onOut }: { onOut: () => void }) {
             <p>{d.body}</p>
             <Stamps
               dream={d}
+              local
               onChange={(next) => setSamples((all) => all.map((x) => (x.id === next.id ? next : x)))}
             />
           </article>
@@ -201,24 +202,40 @@ function More({
 }
 
 /** 夢の下のスタンプ。押された絵文字と数の丸 (言葉は title と読み上げだけ) と、「＋」で開く 4 つの棚。 */
-function Stamps({ dream, onChange }: { dream: PublicDream; onChange: (d: PublicDream) => void }) {
+// local: 見本の夢。サーバーにないので送らず、画面の中だけで数える
+function Stamps({
+  dream,
+  onChange,
+  local,
+}: {
+  dream: PublicDream;
+  onChange: (d: PublicDream) => void;
+  local?: boolean;
+}) {
   const [open, setOpen] = useState(false);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const apply = (kind: StampKind, on: boolean) => {
+    const n = (dream.stamps[kind] ?? 0) + (on ? 1 : -1);
+    const mine = dream.mine.filter((k) => k !== kind);
+    onChange({
+      ...dream,
+      stamps: { ...dream.stamps, [kind]: Math.max(0, n) },
+      mine: on ? [...mine, kind] : mine,
+    });
+  };
   const press = (kind: StampKind) => {
     if (busy) return;
     setOpen(false);
     setError("");
+    if (local) {
+      apply(kind, !dream.mine.includes(kind));
+      return;
+    }
     setBusy(true);
     api.stamp(dream.id, kind).then(
       (on) => {
-        const n = (dream.stamps[kind] ?? 0) + (on ? 1 : -1);
-        const mine = dream.mine.filter((k) => k !== kind);
-        onChange({
-          ...dream,
-          stamps: { ...dream.stamps, [kind]: Math.max(0, n) },
-          mine: on ? [...mine, kind] : mine,
-        });
+        apply(kind, on);
         setBusy(false);
       },
       (e: unknown) => {
