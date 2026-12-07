@@ -446,6 +446,26 @@ article.item > p {
 .rows .danger {
   color: var(--danger);
 }
+/* 確かめのシート (Confirm): アカウントのシートの上に重ねる。主の操作は塗りの .btn.danger */
+.veil.confirm {
+  z-index: 20;
+}
+.btn.danger {
+  background: var(--danger);
+  color: var(--accink);
+}
+/* シートの直の子の .danger は字のボタンになるので、塗りの .btn.danger は .btn の形に戻す */
+.sheet > .btn.danger {
+  align-self: stretch;
+  padding: var(--sp-2);
+  font-size: var(--fs-m);
+  text-decoration: none;
+}
+.sheet h2 {
+  margin: 0;
+  font-size: var(--fs-l);
+  font-weight: 500;
+}
 .me {
   width: 28px;
   height: 28px;

@@ -50,6 +50,7 @@
 - `.meta` 名前と時刻の行
 - `.badge` 「公開中」の小さな印
 - `.veil` シートの後ろの幕。押すとシートを閉じる
+- `Confirm` (src/Confirm.tsx) 確かめのシート。`.veil.confirm` の中の `.sheet`、role=alertdialog、aria-label は問い。主は `.btn.danger`、やめるは `.btn-sub`。ブラウザの confirm() は使わない
 - `.sheet` 下から出るシート (編集・アカウント・通報)。中の見出し (h3) と箇条書き (ul) は点なし・字下げなし
 - `.grab` シートの上の取っ手
 - `.rows` 設定の行の束 (アカウントのシート)

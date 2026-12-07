@@ -2,6 +2,7 @@
 import { useRef, useState, type FormEvent } from "react";
 import { z } from "zod";
 import { api, ApiError, type Profile } from "./client";
+import { Confirm } from "./Confirm";
 import { LegalLinks } from "./Legal";
 import { REGIONS } from "./regions";
 import { load, save } from "./storage";
@@ -34,8 +35,9 @@ export function AccountSheet({
   };
   const logout = () => api.logout().then(onOut, onOut);
   // 削除の失敗は握りつぶさない (消えたと思わせない)。ログインが切れていたとき (401) だけ、はじめの画面に戻る
+  // 確かめはアプリのシート (Confirm) で聞く。押しただけでは消さない
+  const [asking, setAsking] = useState(false);
   const remove = () => {
-    if (!confirm("アカウントと夢を全部消します。もとに戻せません")) return;
     setError(false);
     api.deleteAccount().then(onOut, (e: unknown) => {
       if (e instanceof ApiError && e.status === 401) onOut();
@@ -43,50 +45,71 @@ export function AccountSheet({
     });
   };
   return (
-    // 幕を押せば閉じる (シートの中を押したときは閉じない)。キーボードでは Esc か「閉じる」
-    <div className="veil" onClick={(e) => e.target === e.currentTarget && onClose()}>
-      <div ref={ref} tabIndex={-1} role="dialog" aria-modal="true" aria-label="アカウント" className="sheet">
-        <div className="grab" aria-hidden="true" />
-        <Handle profile={profile} onProfile={onProfile} />
-        <div className="rows">
-          <label>
-            地域
-            <select
-              aria-label="地域"
-              className="field"
-              value={region}
-              onChange={(e) => changeRegion(e.target.value)}
-            >
-              {REGIONS.map((r) => (
-                <option key={r.id} value={r.id}>
-                  {r.name}
-                </option>
-              ))}
-            </select>
-          </label>
-          <a href="/api/export" download="yume-nikki.json">
-            データをダウンロード
-          </a>
-          {/* ミュートしたユーザーの一覧は次の task */}
-          <button type="button">ミュートしたユーザー</button>
-          <button type="button" onClick={logout}>
-            ログアウト
-          </button>
-          <button type="button" className="danger" onClick={remove}>
-            アカウントを削除
+    <>
+      {/* 幕を押せば閉じる (シートの中を押したときは閉じない)。キーボードでは Esc か「閉じる」 */}
+      <div className="veil" onClick={(e) => e.target === e.currentTarget && onClose()}>
+        <div
+          ref={ref}
+          tabIndex={-1}
+          role="dialog"
+          aria-modal="true"
+          aria-label="アカウント"
+          className="sheet"
+        >
+          <div className="grab" aria-hidden="true" />
+          <Handle profile={profile} onProfile={onProfile} />
+          <div className="rows">
+            <label>
+              地域
+              <select
+                aria-label="地域"
+                className="field"
+                value={region}
+                onChange={(e) => changeRegion(e.target.value)}
+              >
+                {REGIONS.map((r) => (
+                  <option key={r.id} value={r.id}>
+                    {r.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <a href="/api/export" download="yume-nikki.json">
+              データをダウンロード
+            </a>
+            {/* ミュートしたユーザーの一覧は次の task */}
+            <button type="button">ミュートしたユーザー</button>
+            <button type="button" onClick={logout}>
+              ログアウト
+            </button>
+            <button type="button" className="danger" onClick={() => setAsking(true)}>
+              アカウントを削除
+            </button>
+          </div>
+          {error && (
+            <span role="alert" className="notice">
+              削除できませんでした
+            </span>
+          )}
+          <LegalLinks />
+          <button type="button" className="btn-sub" onClick={onClose}>
+            閉じる
           </button>
         </div>
-        {error && (
-          <span role="alert" className="notice">
-            削除できませんでした
-          </span>
-        )}
-        <LegalLinks />
-        <button type="button" className="btn-sub" onClick={onClose}>
-          閉じる
-        </button>
       </div>
-    </div>
+      {asking && (
+        <Confirm
+          title="アカウントを削除しますか"
+          text="夢も全部消えます。もとに戻せません"
+          action="削除する"
+          onYes={() => {
+            setAsking(false);
+            remove();
+          }}
+          onNo={() => setAsking(false)}
+        />
+      )}
+    </>
   );
 }
 
