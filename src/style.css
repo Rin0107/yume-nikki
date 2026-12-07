@@ -734,3 +734,21 @@ article.item > p {
   font-size: var(--fs-s);
   cursor: pointer;
 }
+
+/* はじめの画面: アイコン → 名前 → 一言 → ボタンを画面の縦の真ん中に */
+.welcome {
+  min-height: 100dvh;
+  justify-content: center;
+  text-align: center;
+}
+.welcome h1 {
+  font-size: var(--fs-xl);
+}
+.logo {
+  align-self: center;
+  border-radius: var(--r-sheet);
+}
+.tagline {
+  margin: 0 0 var(--sp-3);
+  color: var(--sub);
+}
