@@ -30,7 +30,7 @@ export function Home({
       {screen === "diary" && (
         <Diary profile={profile} onWrite={() => setScreen("write")} onOut={onOut} onProfile={onProfile} />
       )}
-      {screen === "feed" && <Feed onOut={onOut} />}
+      {screen === "feed" && <Feed onOut={onOut} me={profile?.handle ?? ""} />}
       <nav aria-label="画面" className="tabs">
         {TABS.map(([id, label]) => (
           <button
@@ -39,6 +39,7 @@ export function Home({
             aria-current={screen === id ? "page" : undefined}
             onClick={() => setScreen(id)}
           >
+            <i aria-hidden="true" />
             {label}
           </button>
         ))}

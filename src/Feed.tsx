@@ -1,7 +1,10 @@
 // 「みんなの夢」の画面。公開された夢の新着の流れ。夢の文が主役。
 import { useEffect, useEffectEvent, useState } from "react";
 import { api, ApiError, type PublicDream } from "./client";
+import { loadRegion } from "./Account";
+import { Confirm } from "./Confirm";
 import { regionById } from "./regions";
+import { SAMPLE_DREAMS } from "./samples";
 import { STAMPS, type StampKind } from "./stamps";
 import { sky } from "./sun";
 import { relativeTime } from "./time";
@@ -9,7 +12,7 @@ import { relativeTime } from "./time";
 /** サーバーが 1 回に返す夢の数 (LIMITS.feed)。これだけ返ってきたら、続きがあるかもしれない */
 const PAGE = 50;
 
-export function Feed({ onOut }: { onOut: () => void }) {
+export function Feed({ onOut, me }: { onOut: () => void; me: string }) {
   const [dreams, setDreams] = useState<PublicDream[] | null>(null);
   const [error, setError] = useState("");
   const fail = useEffectEvent((e: unknown) => {
@@ -65,11 +68,17 @@ export function Feed({ onOut }: { onOut: () => void }) {
     setMenu(null);
     setLoad((n) => n + 1);
   };
+  // 公開の夢が少ない (続きがなく 10 件より少ない) ときは、本物の下にアプリが用意した見本を並べる
+  const showSamples = !error && dreams !== null && !more && dreams.length < 10;
+  const [samples, setSamples] = useState<PublicDream[]>(() => [...SAMPLE_DREAMS]);
   return (
-    <section aria-label="みんなの夢">
+    <section aria-label="みんなの夢" className="feed">
       <div className="sky">
         <span>みんなの夢</span>
-        <span>{sky(now, regionById("tokyo")) === "dawn" ? "朝" : "夜"}</span>
+        <span className="sun">
+          <i aria-hidden="true" />
+          {sky(now, regionById(loadRegion())) === "dawn" ? "朝" : "夜"}
+        </span>
       </div>
       {error ? (
         <p role="alert" className="notice">
@@ -77,43 +86,59 @@ export function Feed({ onOut }: { onOut: () => void }) {
         </p>
       ) : dreams === null ? (
         <p className="empty">読み込み中</p>
-      ) : dreams.length === 0 ? (
-        <div className="empty">
-          <p>まだ公開された夢はありません</p>
-          <p>まだ誰も公開していません。書く で「みんなに公開」を選ぶと、ここに流れます</p>
-        </div>
       ) : (
-        dreams.map((d) => (
-          <article key={d.id} className="item" data-dream={d.id}>
+        dreams.map((d) => {
+          // 自分の夢 (ユーザー名は一意) には「その他」(通報・ミュート) を出さない
+          const own = me !== "" && d.handle === me;
+          return (
+            <article key={d.id} className="item" data-dream={d.id}>
+              <div className="meta">
+                <span className="who">
+                  {d.handle} · {relativeTime(d.createdAt, now)}
+                </span>
+                {!own && (
+                  <button
+                    type="button"
+                    aria-label="その他"
+                    aria-expanded={menu === d.id}
+                    onClick={() => setMenu((m) => (m === d.id ? null : d.id))}
+                  >
+                    …
+                  </button>
+                )}
+              </div>
+              <p>{d.body}</p>
+              <Stamps
+                dream={d}
+                onChange={(next) => setDreams((all) => all?.map((x) => (x.id === next.id ? next : x)) ?? all)}
+              />
+              {!own && menu === d.id && (
+                <More
+                  id={d.id}
+                  onClose={() => setMenu(null)}
+                  onReported={() => reported(d.id)}
+                  onMuted={muted}
+                />
+              )}
+            </article>
+          );
+        })
+      )}
+      {showSamples &&
+        samples.map((d) => (
+          <article key={d.id} className="item" data-sample={d.id}>
             <div className="meta">
-              <span className="who">
-                {d.handle} · {relativeTime(d.createdAt, now)}
-              </span>
-              <button
-                type="button"
-                aria-label="その他"
-                aria-expanded={menu === d.id}
-                onClick={() => setMenu((m) => (m === d.id ? null : d.id))}
-              >
-                …
-              </button>
+              <span className="who">{d.handle}</span>
+              <span className="badge">見本</span>
             </div>
             <p>{d.body}</p>
             <Stamps
               dream={d}
-              onChange={(next) => setDreams((all) => all?.map((x) => (x.id === next.id ? next : x)) ?? all)}
+              local
+              onChange={(next) => setSamples((all) => all.map((x) => (x.id === next.id ? next : x)))}
             />
-            {menu === d.id && (
-              <More
-                id={d.id}
-                onClose={() => setMenu(null)}
-                onReported={() => reported(d.id)}
-                onMuted={muted}
-              />
-            )}
           </article>
-        ))
-      )}
+        ))}
       {!error && more && (
         <button type="button" className="btn-sub" disabled={busy} onClick={readMore}>
           もっと見る
@@ -142,8 +167,11 @@ function More({
 }) {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
-  const send = (question: string, run: (id: string) => Promise<unknown>, done: () => void) => {
-    if (busy || !confirm(question)) return;
+  // 確かめはアプリのシート (Confirm) で聞く。押しただけでは送らない
+  const [asking, setAsking] = useState<"report" | "mute" | null>(null);
+  const send = (run: (id: string) => Promise<unknown>, done: () => void) => {
+    setAsking(null);
+    if (busy) return;
     setError("");
     setBusy(true);
     run(id).then(done, (e: unknown) => {
@@ -155,23 +183,10 @@ function More({
     <div role="group" aria-label="その他" className="sheet">
       <div className="grab" aria-hidden="true" />
       <div className="rows">
-        <button
-          type="button"
-          className="danger"
-          onClick={() =>
-            send(
-              "この夢を通報します。不快な内容や個人が分かることが書かれていたら通報してください",
-              api.report,
-              onReported,
-            )
-          }
-        >
+        <button type="button" className="danger" onClick={() => setAsking("report")}>
           通報する
         </button>
-        <button
-          type="button"
-          onClick={() => send("この人の夢を、あなたの流れに出さないようにします", api.mute, onMuted)}
-        >
+        <button type="button" onClick={() => setAsking("mute")}>
           この人をミュート
         </button>
       </div>
@@ -183,29 +198,63 @@ function More({
       <button type="button" className="btn-sub" onClick={onClose}>
         閉じる
       </button>
+      {asking === "report" && (
+        <Confirm
+          title="この夢を通報しますか"
+          text="不快な内容や個人が分かることが書かれていたら通報してください"
+          action="通報する"
+          onYes={() => send(api.report, onReported)}
+          onNo={() => setAsking(null)}
+        />
+      )}
+      {asking === "mute" && (
+        <Confirm
+          title="この人をミュートしますか"
+          text="この人の夢が、あなたの流れに出なくなります"
+          action="ミュートする"
+          onYes={() => send(api.mute, onMuted)}
+          onNo={() => setAsking(null)}
+        />
+      )}
     </div>
   );
 }
 
 /** 夢の下のスタンプ。押された絵文字と数の丸 (言葉は title と読み上げだけ) と、「＋」で開く 4 つの棚。 */
-function Stamps({ dream, onChange }: { dream: PublicDream; onChange: (d: PublicDream) => void }) {
+// local: 見本の夢。サーバーにないので送らず、画面の中だけで数える
+function Stamps({
+  dream,
+  onChange,
+  local,
+}: {
+  dream: PublicDream;
+  onChange: (d: PublicDream) => void;
+  local?: boolean;
+}) {
   const [open, setOpen] = useState(false);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const apply = (kind: StampKind, on: boolean) => {
+    const n = (dream.stamps[kind] ?? 0) + (on ? 1 : -1);
+    const mine = dream.mine.filter((k) => k !== kind);
+    onChange({
+      ...dream,
+      stamps: { ...dream.stamps, [kind]: Math.max(0, n) },
+      mine: on ? [...mine, kind] : mine,
+    });
+  };
   const press = (kind: StampKind) => {
     if (busy) return;
     setOpen(false);
     setError("");
+    if (local) {
+      apply(kind, !dream.mine.includes(kind));
+      return;
+    }
     setBusy(true);
     api.stamp(dream.id, kind).then(
       (on) => {
-        const n = (dream.stamps[kind] ?? 0) + (on ? 1 : -1);
-        const mine = dream.mine.filter((k) => k !== kind);
-        onChange({
-          ...dream,
-          stamps: { ...dream.stamps, [kind]: Math.max(0, n) },
-          mine: on ? [...mine, kind] : mine,
-        });
+        apply(kind, on);
         setBusy(false);
       },
       (e: unknown) => {
@@ -244,6 +293,7 @@ function Stamps({ dream, onChange }: { dream: PublicDream; onChange: (d: PublicD
               key={s.kind}
               type="button"
               aria-label={s.label}
+              aria-pressed={dream.mine.includes(s.kind)}
               title={s.label}
               onClick={() => press(s.kind)}
             >

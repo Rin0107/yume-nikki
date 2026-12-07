@@ -17,6 +17,8 @@ afterEach(teardown);
 const card = (el: Element, id: string) => el.querySelector(`article[data-dream="${id}"]`) as HTMLElement;
 const more = (c: Element) =>
   c.querySelector<HTMLButtonElement>('button[aria-label="その他"]') as HTMLButtonElement;
+// 確かめはアプリのシート (role="alertdialog")
+const ask = () => document.querySelector('[role="alertdialog"]') as HTMLElement;
 
 test("AC-1: 「その他」を押すまで「通報する」「この人をミュート」は出ない", async () => {
   const el = await render();
@@ -35,7 +37,7 @@ test("AC-2: 通報は確かめてから送り、その夢を自分の流れか�
   await tab(el, "みんなの夢");
   await click(more(card(el, "p2")));
   await click(button(card(el, "p2"), "通報する"));
-  expect(confirm).toHaveBeenCalled();
+  await click(button(ask(), "通報する"));
   expect(w.calls).toContain("POST dreams/p2/report");
   expect(card(el, "p2")).toBeNull();
   expect(card(el, "p1")).not.toBeNull();
@@ -52,6 +54,7 @@ test("AC-3: ミュートは確かめてから送り、流れを読み直す", as
   await tab(el, "みんなの夢");
   await click(more(card(el, "p2")));
   await click(button(card(el, "p2"), "この人をミュート"));
+  await click(button(ask(), "ミュートする"));
   expect(w.calls).toContain("POST dreams/p2/mute");
   expect(w.calls.filter((c) => c === "GET feed").length).toBe(2);
   expect(card(el, "p2")).toBeNull();
@@ -59,10 +62,11 @@ test("AC-3: ミュートは確かめてから送り、流れを読み直す", as
 
 test("AC-4: 確かめで止めれば何も送らない", async () => {
   const el = await render();
-  vi.mocked(confirm).mockReturnValue(false);
   await tab(el, "みんなの夢");
   await click(more(card(el, "p2")));
   await click(button(card(el, "p2"), "通報する"));
+  await click(button(ask(), "やめる"));
   await click(button(card(el, "p2"), "この人をミュート"));
+  await click(button(ask(), "やめる"));
   expect(w.calls.filter((c) => c.startsWith("POST"))).toEqual([]);
 });

@@ -3,22 +3,30 @@ import { useState } from "react";
 import { today } from "./App";
 import { api } from "./client";
 import { findPersonalInfo } from "./pii";
-import { regionById } from "./regions";
+import { loadRegion } from "./Account";
+import { regionById, type Region } from "./regions";
 import { sunTimes } from "./sun";
 
 const JST_MS = 9 * 3_600_000;
 const WEEK = ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"];
 
-/** 上の段の文字。日付「11.26 THU」と、日の出の前は「日の出 6:31」、あとは「おはよう · 日の出 6:31」 */
-export function skyLine(now = new Date()): [string, string] {
+/** 上の段の文字。日付「11.26 THU」と、日の出の前と日の入りのあとは次の日の出「日の出 6:31」、そのあいだは「おはよう · 日の出 6:31」 */
+export function skyLine(now = new Date(), region: Region = regionById(loadRegion())): [string, string] {
   const date = `${now.getMonth() + 1}.${String(now.getDate()).padStart(2, "0")} ${WEEK[now.getDay()]}`;
-  const tokyo = regionById("tokyo");
   // 日の出は日本時間の日付で計算する (端末の時間帯によらない)
   const day = new Date(now.getTime() + JST_MS).toISOString().slice(0, 10);
-  const rise = sunTimes(day, tokyo.lat, tokyo.lon).rise;
-  const j = new Date(rise + JST_MS);
-  const sun = `日の出 ${j.getUTCHours()}:${String(j.getUTCMinutes()).padStart(2, "0")}`;
-  return [date, now.getTime() < rise ? sun : `おはよう · ${sun}`];
+  const { rise, set } = sunTimes(day, region.lat, region.lon);
+  const t = now.getTime();
+  const label = (r: number) => {
+    const j = new Date(r + JST_MS);
+    return `日の出 ${j.getUTCHours()}:${String(j.getUTCMinutes()).padStart(2, "0")}`;
+  };
+  if (t < rise) return [date, label(rise)];
+  if (t < set) return [date, `おはよう · ${label(rise)}`];
+  // 日の入りのあとは明日 (日本時間の翌日) の日の出。おはよう は付けない
+  const [y, m, d] = day.split("-").map(Number) as [number, number, number];
+  const next = new Date(Date.UTC(y, m - 1, d + 1)).toISOString().slice(0, 10);
+  return [date, label(sunTimes(next, region.lat, region.lon).rise)];
 }
 
 export function Write() {
@@ -52,10 +60,13 @@ export function Write() {
     );
   };
   return (
-    <section aria-label="書く">
+    <section aria-label="書く" className="write">
       <div className="sky">
         <span>{date}</span>
-        <span>{sun}</span>
+        <span className="sun">
+          <i aria-hidden="true" />
+          {sun}
+        </span>
       </div>
       <h2 className="big">
         どんな夢を
@@ -69,17 +80,34 @@ export function Write() {
         autoFocus
         maxLength={500}
         value={text}
-        onChange={(e) => setText(e.target.value)}
+        onChange={(e) => {
+          setText(e.target.value);
+          setError("");
+        }}
       />
       <div role="group" aria-label="公開範囲" className="toggle">
-        <button type="button" aria-pressed={!isPublic} onClick={() => setPublic(false)}>
+        <button
+          type="button"
+          aria-pressed={!isPublic}
+          onClick={() => {
+            setPublic(false);
+            setError("");
+          }}
+        >
           自分だけ
         </button>
-        <button type="button" aria-pressed={isPublic} onClick={() => setPublic(true)}>
+        <button
+          type="button"
+          aria-pressed={isPublic}
+          onClick={() => {
+            setPublic(true);
+            setError("");
+          }}
+        >
           みんなに公開
         </button>
       </div>
-      <button type="button" className="btn" disabled={busy} onClick={send}>
+      <button type="button" className="btn" disabled={busy || !text.trim()} onClick={send}>
         {isPublic ? "残して公開する" : "日記に残す"}
       </button>
       {error && (
