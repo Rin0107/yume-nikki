@@ -9,16 +9,24 @@ import { sunTimes } from "./sun";
 const JST_MS = 9 * 3_600_000;
 const WEEK = ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"];
 
-/** 上の段の文字。日付「11.26 THU」と、日の出の前は「日の出 6:31」、あとは「おはよう · 日の出 6:31」 */
+/** 上の段の文字。日付「11.26 THU」と、日の出の前と日の入りのあとは次の日の出「日の出 6:31」、そのあいだは「おはよう · 日の出 6:31」 */
 export function skyLine(now = new Date()): [string, string] {
   const date = `${now.getMonth() + 1}.${String(now.getDate()).padStart(2, "0")} ${WEEK[now.getDay()]}`;
   const tokyo = regionById("tokyo");
   // 日の出は日本時間の日付で計算する (端末の時間帯によらない)
   const day = new Date(now.getTime() + JST_MS).toISOString().slice(0, 10);
-  const rise = sunTimes(day, tokyo.lat, tokyo.lon).rise;
-  const j = new Date(rise + JST_MS);
-  const sun = `日の出 ${j.getUTCHours()}:${String(j.getUTCMinutes()).padStart(2, "0")}`;
-  return [date, now.getTime() < rise ? sun : `おはよう · ${sun}`];
+  const { rise, set } = sunTimes(day, tokyo.lat, tokyo.lon);
+  const t = now.getTime();
+  const label = (r: number) => {
+    const j = new Date(r + JST_MS);
+    return `日の出 ${j.getUTCHours()}:${String(j.getUTCMinutes()).padStart(2, "0")}`;
+  };
+  if (t < rise) return [date, label(rise)];
+  if (t < set) return [date, `おはよう · ${label(rise)}`];
+  // 日の入りのあとは明日 (日本時間の翌日) の日の出。おはよう は付けない
+  const [y, m, d] = day.split("-").map(Number) as [number, number, number];
+  const next = new Date(Date.UTC(y, m - 1, d + 1)).toISOString().slice(0, 10);
+  return [date, label(sunTimes(next, tokyo.lat, tokyo.lon).rise)];
 }
 
 export function Write() {
