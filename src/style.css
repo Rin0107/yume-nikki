@@ -52,6 +52,14 @@ body {
   font-size: var(--fs-m);
   line-height: var(--lh);
 }
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background: var(--bg);
+  pointer-events: none;
+}
 main {
   max-width: 40rem;
   margin: 0 auto;
@@ -416,7 +424,9 @@ article.item > p {
   display: flex;
   justify-content: space-around;
   padding: var(--sp-1) var(--sp-3) calc(var(--sp-1) + env(safe-area-inset-bottom));
-  background: var(--bg);
+  background: transparent;
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
   border-top: 1px solid var(--cardline);
   font-size: var(--fs-s);
   z-index: 5;
