@@ -1,6 +1,7 @@
 // 「みんなの夢」の画面。公開された夢の新着の流れ。夢の文が主役。
 import { useEffect, useEffectEvent, useState } from "react";
 import { api, ApiError, type PublicDream } from "./client";
+import { loadRegion } from "./Account";
 import { Confirm } from "./Confirm";
 import { regionById } from "./regions";
 import { SAMPLE_DREAMS } from "./samples";
@@ -76,7 +77,7 @@ export function Feed({ onOut }: { onOut: () => void }) {
         <span>みんなの夢</span>
         <span className="sun">
           <i aria-hidden="true" />
-          {sky(now, regionById("tokyo")) === "dawn" ? "朝" : "夜"}
+          {sky(now, regionById(loadRegion())) === "dawn" ? "朝" : "夜"}
         </span>
       </div>
       {error ? (
