@@ -1,5 +1,5 @@
 // 「みんなの夢」の画面。公開された夢の新着の流れ。夢の文が主役。
-import { useEffect, useEffectEvent, useState } from "react";
+import { useCallback, useEffect, useEffectEvent, useRef, useState } from "react";
 import { api, ApiError, type PublicDream } from "./client";
 import { loadRegion } from "./Account";
 import { Confirm } from "./Confirm";
@@ -8,6 +8,7 @@ import { SAMPLE_DREAMS } from "./samples";
 import { STAMPS, type StampKind } from "./stamps";
 import { sky } from "./sun";
 import { relativeTime } from "./time";
+import { useSheet } from "./useSheet";
 
 /** サーバーが 1 回に返す夢の数 (LIMITS.feed)。これだけ返ってきたら、続きがあるかもしれない */
 const PAGE = 50;
@@ -60,6 +61,8 @@ export function Feed({ onOut, me }: { onOut: () => void; me: string }) {
   const [now] = useState(() => Date.now());
   // 「その他」を開いている夢 (一度に 1 つだけ)
   const [menu, setMenu] = useState<string | null>(null);
+  // シートの Esc の見張りを描くたびに付け直さない (焦点が確かめのシートから戻されない)
+  const closeMenu = useCallback(() => setMenu(null), []);
   const reported = (id: string) => {
     setMenu(null);
     setDreams((all) => all?.filter((x) => x.id !== id) ?? all);
@@ -113,12 +116,7 @@ export function Feed({ onOut, me }: { onOut: () => void; me: string }) {
                 onChange={(next) => setDreams((all) => all?.map((x) => (x.id === next.id ? next : x)) ?? all)}
               />
               {!own && menu === d.id && (
-                <More
-                  id={d.id}
-                  onClose={() => setMenu(null)}
-                  onReported={() => reported(d.id)}
-                  onMuted={muted}
-                />
+                <More id={d.id} onClose={closeMenu} onReported={() => reported(d.id)} onMuted={muted} />
               )}
             </article>
           );
@@ -165,6 +163,8 @@ function More({
   onReported: () => void;
   onMuted: () => void;
 }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useSheet(ref, onClose);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   // 確かめはアプリのシート (Confirm) で聞く。押しただけでは送らない
@@ -180,42 +180,44 @@ function More({
     });
   };
   return (
-    <div role="group" aria-label="その他" className="sheet">
-      <div className="grab" aria-hidden="true" />
-      <div className="rows">
-        <button type="button" className="danger" onClick={() => setAsking("report")}>
-          通報する
+    <div className="veil" onClick={(e) => e.target === e.currentTarget && onClose()}>
+      <div ref={ref} tabIndex={-1} role="dialog" aria-modal="true" aria-label="その他" className="sheet">
+        <div className="grab" aria-hidden="true" />
+        <div className="rows">
+          <button type="button" className="danger" onClick={() => setAsking("report")}>
+            通報する
+          </button>
+          <button type="button" onClick={() => setAsking("mute")}>
+            この人をミュート
+          </button>
+        </div>
+        {error && (
+          <p role="alert" className="notice">
+            {error}
+          </p>
+        )}
+        <button type="button" className="btn-sub" onClick={onClose}>
+          閉じる
         </button>
-        <button type="button" onClick={() => setAsking("mute")}>
-          この人をミュート
-        </button>
+        {asking === "report" && (
+          <Confirm
+            title="この夢を通報しますか"
+            text="不快な内容や個人が分かることが書かれていたら通報してください"
+            action="通報する"
+            onYes={() => send(api.report, onReported)}
+            onNo={() => setAsking(null)}
+          />
+        )}
+        {asking === "mute" && (
+          <Confirm
+            title="この人をミュートしますか"
+            text="この人の夢が、あなたの流れに出なくなります"
+            action="ミュートする"
+            onYes={() => send(api.mute, onMuted)}
+            onNo={() => setAsking(null)}
+          />
+        )}
       </div>
-      {error && (
-        <p role="alert" className="notice">
-          {error}
-        </p>
-      )}
-      <button type="button" className="btn-sub" onClick={onClose}>
-        閉じる
-      </button>
-      {asking === "report" && (
-        <Confirm
-          title="この夢を通報しますか"
-          text="不快な内容や個人が分かることが書かれていたら通報してください"
-          action="通報する"
-          onYes={() => send(api.report, onReported)}
-          onNo={() => setAsking(null)}
-        />
-      )}
-      {asking === "mute" && (
-        <Confirm
-          title="この人をミュートしますか"
-          text="この人の夢が、あなたの流れに出なくなります"
-          action="ミュートする"
-          onYes={() => send(api.mute, onMuted)}
-          onNo={() => setAsking(null)}
-        />
-      )}
     </div>
   );
 }
