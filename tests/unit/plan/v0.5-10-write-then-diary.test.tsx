@@ -38,7 +38,11 @@ test("AC-1: 書いて「日記に残す」→ 日記のタブに、その夢が�
   await click(button(el.querySelector('section[aria-label="書く"]') as Element, "日記に残す"));
   await tab(el, "日記");
   const diary = el.querySelector('section[aria-label="日記"]') as HTMLElement;
-  expect([...diary.querySelectorAll("h3")].map((h) => h.textContent?.trim())).toEqual(["11月26日"]);
+  expect([
+    ...new Set(
+      [...diary.querySelectorAll(".item .day > span:first-child")].map((s) => s.textContent?.trim()),
+    ),
+  ]).toEqual(["11月26日"]);
   expect(diary.querySelector("button[data-dream]")?.textContent).toContain("なんか駅で走ってた");
 });
 

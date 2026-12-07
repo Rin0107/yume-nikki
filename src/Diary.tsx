@@ -99,23 +99,23 @@ export function Diary({
           {shown.length === 0 ? (
             <p className="empty">見つかりません</p>
           ) : (
-            byDay(shown).map(([day, list]) => (
-              <div key={day}>
-                <h3 className="meta">{dayLabel(day)}</h3>
-                {list.map((d) => (
-                  <button
-                    key={d.id}
-                    type="button"
-                    data-dream={d.id}
-                    className="item tap"
-                    onClick={() => setEditing(d)}
-                  >
-                    {d.body}
+            byDay(shown)
+              .flatMap(([, list]) => list)
+              .map((d) => (
+                <button
+                  key={d.id}
+                  type="button"
+                  data-dream={d.id}
+                  className="item tap"
+                  onClick={() => setEditing(d)}
+                >
+                  <div className="day">
+                    <span>{dayLabel(d.dreamtOn)}</span>
                     {d.isPublic && <span className="badge">公開中</span>}
-                  </button>
-                ))}
-              </div>
-            ))
+                  </div>
+                  <div className="body">{d.body}</div>
+                </button>
+              ))
           )}
         </>
       )}
