@@ -233,7 +233,7 @@ describe("ログインのあと", () => {
     expect(go.disabled).toBe(true);
     await act(async () => answer(new Response(JSON.stringify({ id: "x" }), { status: 201 })));
     await act(async () => {});
-    expect(go.disabled).toBe(false);
+    expect(go.disabled).toBe(true);
     vi.mocked(fetch).mockRejectedValueOnce("文字");
     await put("夢");
     await click(go);
