@@ -2,6 +2,9 @@
 // 端末 (src/App.tsx) とサーバー (src/worker/api.ts) の両方が、送る前・受けた時にこの同じ関数を使う。
 export type PiiKind = "電話番号" | "メールアドレス" | "URL" | "SNS の ID" | "住所";
 
+// 区切りに使うダッシュの仲間 (ハイフン・en/em ダッシュ・水平線・マイナス・長音・半角の長音・小さいハイフンマイナス・全角ハイフンマイナス)
+const DASHES = /[‐-―−ーｰ﹣－]/g;
+
 const MAIL = /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/;
 const URL_LIKE =
   /https?:\/\/|www\.|[A-Za-z0-9-]+\.(?:com|net|org|jp|io|co|me|info|xyz|app|dev|test)(?![A-Za-z])/i;
@@ -16,8 +19,8 @@ function isPhone(candidate: string): boolean {
 }
 
 export function findPersonalInfo(text: string): PiiKind | null {
-  // 全角を半角にそろえてから調べる (０９０→090、＠→@、ＩＤ→ID)
-  const s = text.normalize("NFKC");
+  // 全角を半角にそろえ、区切りに使うダッシュの仲間と長音を - にそろえてから調べる (０９０ー１２３４→090-1234)
+  const s = text.normalize("NFKC").replace(DASHES, "-");
   if (MAIL.test(s)) return "メールアドレス";
   if (URL_LIKE.test(s)) return "URL";
   if ((s.match(PHONE_CANDIDATE) ?? []).some(isPhone)) return "電話番号";
