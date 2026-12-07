@@ -2,6 +2,7 @@
 import { useEffect, useEffectEvent, useState } from "react";
 import { api, ApiError, type PublicDream } from "./client";
 import { regionById } from "./regions";
+import { SAMPLE_DREAMS } from "./samples";
 import { STAMPS, type StampKind } from "./stamps";
 import { sky } from "./sun";
 import { relativeTime } from "./time";
@@ -65,6 +66,9 @@ export function Feed({ onOut }: { onOut: () => void }) {
     setMenu(null);
     setLoad((n) => n + 1);
   };
+  // 公開の夢が少ない (続きがなく 10 件より少ない) ときは、本物の下にアプリが用意した見本を並べる
+  const showSamples = !error && dreams !== null && !more && dreams.length < 10;
+  const [samples, setSamples] = useState<PublicDream[]>(() => [...SAMPLE_DREAMS]);
   return (
     <section aria-label="みんなの夢">
       <div className="sky">
@@ -77,11 +81,6 @@ export function Feed({ onOut }: { onOut: () => void }) {
         </p>
       ) : dreams === null ? (
         <p className="empty">読み込み中</p>
-      ) : dreams.length === 0 ? (
-        <div className="empty">
-          <p>まだ公開された夢はありません</p>
-          <p>まだ誰も公開していません。書く で「みんなに公開」を選ぶと、ここに流れます</p>
-        </div>
       ) : (
         dreams.map((d) => (
           <article key={d.id} className="item" data-dream={d.id}>
@@ -114,6 +113,20 @@ export function Feed({ onOut }: { onOut: () => void }) {
           </article>
         ))
       )}
+      {showSamples &&
+        samples.map((d) => (
+          <article key={d.id} className="item" data-sample={d.id}>
+            <div className="meta">
+              <span className="who">{d.handle}</span>
+              <span className="badge">見本</span>
+            </div>
+            <p>{d.body}</p>
+            <Stamps
+              dream={d}
+              onChange={(next) => setSamples((all) => all.map((x) => (x.id === next.id ? next : x)))}
+            />
+          </article>
+        ))}
       {!error && more && (
         <button type="button" className="btn-sub" disabled={busy} onClick={readMore}>
           もっと見る
