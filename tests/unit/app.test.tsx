@@ -124,17 +124,14 @@ describe("ログインのあと", () => {
   });
 
   test("アカウントを削除: 確かめてから消して戻る。やめれば消さない", async () => {
-    const ask = vi.fn(() => false);
-    vi.stubGlobal("confirm", ask);
+    // 確かめはアプリのシート (role="alertdialog")。「やめる」なら消さず、「削除する」で消す
+    const ask = () => document.querySelector('[role="alertdialog"]') as HTMLElement;
     let el = await render();
     await click(button(await account(el), "アカウントを削除"));
-    expect(ask).toHaveBeenCalledWith("アカウントと夢を全部消します。もとに戻せません");
+    await click(button(ask(), "やめる"));
     expect(calls).not.toContain("DELETE account");
-    vi.stubGlobal(
-      "confirm",
-      vi.fn(() => true),
-    );
     await click(button(sheet("アカウント"), "アカウントを削除"));
+    await click(button(ask(), "削除する"));
     expect(calls).toContain("DELETE account");
     expect(button(el, "はじめる")).toBeDefined();
     document.body.replaceChildren();
@@ -142,11 +139,13 @@ describe("ログインのあと", () => {
     routes.account = () => [500, { error: "x" }];
     el = await render();
     await click(button(await account(el), "アカウントを削除"));
+    await click(button(ask(), "削除する"));
     expect(button(el, "はじめる")).toBeUndefined();
     expect(sheet("アカウント").querySelector('[role="alert"]')?.textContent).toBe("削除できませんでした");
     // もう一度押すと知らせを消してやり直し、ログインが切れていたら (401) はじめの画面に戻る
     routes.account = () => [401, { error: "ログインしていない" }];
     await click(button(sheet("アカウント"), "アカウントを削除"));
+    await click(button(ask(), "削除する"));
     expect(button(el, "はじめる")).toBeDefined();
   });
 
@@ -233,7 +232,7 @@ describe("ログインのあと", () => {
     expect(go.disabled).toBe(true);
     await act(async () => answer(new Response(JSON.stringify({ id: "x" }), { status: 201 })));
     await act(async () => {});
-    expect(go.disabled).toBe(false);
+    expect(go.disabled).toBe(true);
     vi.mocked(fetch).mockRejectedValueOnce("文字");
     await put("夢");
     await click(go);

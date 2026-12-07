@@ -1,7 +1,8 @@
 // 「夢をなおす」のシート。日記の夢を押すと下から出て、文の直し・公開範囲の切り替え・消すができる。
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { api, type Dream } from "./client";
 import { findPersonalInfo } from "./pii";
+import { useSheet } from "./useSheet";
 
 export function EditSheet({
   dream,
@@ -16,6 +17,8 @@ export function EditSheet({
   const [isPublic, setPublic] = useState(dream.isPublic);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  useSheet(ref, onClose);
   const failed = (e: unknown) => {
     setError(e instanceof Error ? e.message : "失敗した");
     setBusy(false);
@@ -49,7 +52,7 @@ export function EditSheet({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div role="dialog" aria-modal="true" aria-label="夢をなおす" className="sheet">
+      <div ref={ref} tabIndex={-1} role="dialog" aria-modal="true" aria-label="夢をなおす" className="sheet">
         <div className="grab" aria-hidden="true" />
         <div className="day">{Number(dream.dreamtOn.split("-")[2])}日の夢</div>
         <textarea
