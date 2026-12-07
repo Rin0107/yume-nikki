@@ -1,10 +1,11 @@
 // アカウントのシート。日記の右上の丸 (ユーザー名の頭の字) から開く。言葉は一般的な名前だけ (補足の説明文は置かない)。
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import { z } from "zod";
 import { api, ApiError, type Profile } from "./client";
 import { LegalLinks } from "./Legal";
 import { REGIONS } from "./regions";
 import { load, save } from "./storage";
+import { useSheet } from "./useSheet";
 
 /** 地域 (日の出の計算のため)。端末の中だけに置き、サーバーには送らない (DATA.md) */
 export const loadRegion = () => load("region", z.string(), "tokyo");
@@ -24,6 +25,8 @@ export function AccountSheet({
 }) {
   const [error, setError] = useState(false);
   const [region, setRegion] = useState(loadRegion);
+  const ref = useRef<HTMLDivElement>(null);
+  useSheet(ref, onClose);
   const changeRegion = (id: string) => {
     setRegion(id);
     save("region", id);
@@ -40,9 +43,9 @@ export function AccountSheet({
     });
   };
   return (
-    // 幕を押せば閉じる (シートの中を押したときは閉じない)。キーボードでは「閉じる」を使う
+    // 幕を押せば閉じる (シートの中を押したときは閉じない)。キーボードでは Esc か「閉じる」
     <div className="veil" onClick={(e) => e.target === e.currentTarget && onClose()}>
-      <div role="dialog" aria-modal="true" aria-label="アカウント" className="sheet">
+      <div ref={ref} tabIndex={-1} role="dialog" aria-modal="true" aria-label="アカウント" className="sheet">
         <div className="grab" aria-hidden="true" />
         <Handle profile={profile} onProfile={onProfile} />
         <div className="rows">

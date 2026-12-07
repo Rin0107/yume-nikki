@@ -79,7 +79,7 @@ export function Write() {
           みんなに公開
         </button>
       </div>
-      <button type="button" className="btn" disabled={busy} onClick={send}>
+      <button type="button" className="btn" disabled={busy || !text.trim()} onClick={send}>
         {isPublic ? "残して公開する" : "日記に残す"}
       </button>
       {error && (

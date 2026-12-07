@@ -39,12 +39,13 @@ test("AC-2: みんなの夢のタブで、流れを読み、1 件ずつユーザ
   expect(first.querySelector("p")?.textContent).toBe("空を泳いでいたら、雲がわたあめの味だった");
 });
 
-test("AC-3: 流れが空なら「まだ誰も公開していません」", async () => {
+test("AC-3: 流れが空なら見本が出て、説明の文は出ない", async () => {
   w.routes.feed = () => [200, { dreams: [] }];
   const el = await render();
   await tab(el, "みんなの夢");
   expect(cards(el)).toEqual([]);
-  expect(feed(el).textContent).toContain("まだ誰も公開していません");
+  expect(feed(el).querySelectorAll("article[data-sample]").length).toBeGreaterThan(0);
+  expect(feed(el).textContent).not.toContain("まだ誰も公開していません");
 });
 
 test("AC-4: 読めなかったら知らせる", async () => {
