@@ -37,6 +37,7 @@
   --fs-s: 0.75rem;
   --fs-m: 0.875rem;
   --fs-l: 1.125rem;
+  --fs-xl: 1.5rem;
   --sp-0: 0.25rem;
   --sp-1: 0.5rem;
   --sp-2: 0.75rem;
@@ -547,7 +548,37 @@ article.item > p {
   border-color: var(--acc);
 }
 .field input[type="checkbox"] {
-  accent-color: var(--acc);
+  appearance: none;
+  -webkit-appearance: none;
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  border-radius: 6px;
+  border: 1.5px solid var(--acc);
+  background: transparent;
+  display: grid;
+  place-content: center;
+  cursor: pointer;
+}
+.field input[type="checkbox"]:checked {
+  background: var(--acc);
+}
+.field input[type="checkbox"]:checked::after {
+  content: "✓";
+  color: var(--accink);
+  font-size: var(--fs-s);
+  font-weight: 700;
+}
+
+/* 同意の画面: 画面の縦の真ん中にまとめ、見出しは大きな字 */
+.agree {
+  min-height: 100dvh;
+  justify-content: center;
+}
+.agree h1 {
+  font-size: var(--fs-xl);
+  text-align: center;
 }
 
 /* 状態 */
