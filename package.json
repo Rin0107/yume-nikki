@@ -20,6 +20,7 @@
     "bundle": "npm run build && sh scripts/limit.sh 2G 2 wrangler deploy --dry-run --minify --outdir bundle && mv bundle/index.js bundle/worker.js"
   },
   "dependencies": {
+    "@fontsource/zen-maru-gothic": "5.3.1",
     "@simplewebauthn/browser": "14.0.0",
     "@simplewebauthn/server": "14.0.3",
     "react": "19.3.1",
