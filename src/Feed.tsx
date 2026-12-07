@@ -1,6 +1,7 @@
 // 「みんなの夢」の画面。公開された夢の新着の流れ。夢の文が主役。
 import { useEffect, useEffectEvent, useState } from "react";
 import { api, ApiError, type PublicDream } from "./client";
+import { Confirm } from "./Confirm";
 import { regionById } from "./regions";
 import { SAMPLE_DREAMS } from "./samples";
 import { STAMPS, type StampKind } from "./stamps";
@@ -159,8 +160,11 @@ function More({
 }) {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
-  const send = (question: string, run: (id: string) => Promise<unknown>, done: () => void) => {
-    if (busy || !confirm(question)) return;
+  // 確かめはアプリのシート (Confirm) で聞く。押しただけでは送らない
+  const [asking, setAsking] = useState<"report" | "mute" | null>(null);
+  const send = (run: (id: string) => Promise<unknown>, done: () => void) => {
+    setAsking(null);
+    if (busy) return;
     setError("");
     setBusy(true);
     run(id).then(done, (e: unknown) => {
@@ -172,23 +176,10 @@ function More({
     <div role="group" aria-label="その他" className="sheet">
       <div className="grab" aria-hidden="true" />
       <div className="rows">
-        <button
-          type="button"
-          className="danger"
-          onClick={() =>
-            send(
-              "この夢を通報します。不快な内容や個人が分かることが書かれていたら通報してください",
-              api.report,
-              onReported,
-            )
-          }
-        >
+        <button type="button" className="danger" onClick={() => setAsking("report")}>
           通報する
         </button>
-        <button
-          type="button"
-          onClick={() => send("この人の夢を、あなたの流れに出さないようにします", api.mute, onMuted)}
-        >
+        <button type="button" onClick={() => setAsking("mute")}>
           この人をミュート
         </button>
       </div>
@@ -200,6 +191,24 @@ function More({
       <button type="button" className="btn-sub" onClick={onClose}>
         閉じる
       </button>
+      {asking === "report" && (
+        <Confirm
+          title="この夢を通報しますか"
+          text="不快な内容や個人が分かることが書かれていたら通報してください"
+          action="通報する"
+          onYes={() => send(api.report, onReported)}
+          onNo={() => setAsking(null)}
+        />
+      )}
+      {asking === "mute" && (
+        <Confirm
+          title="この人をミュートしますか"
+          text="この人の夢が、あなたの流れに出なくなります"
+          action="ミュートする"
+          onYes={() => send(api.mute, onMuted)}
+          onNo={() => setAsking(null)}
+        />
+      )}
     </div>
   );
 }
