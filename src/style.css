@@ -191,6 +191,13 @@ select {
   cursor: default;
 }
 
+/* みんなの夢・日記: カードを縦に並べ、間をあける */
+.feed,
+.diary {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+}
 /* 夢のカード */
 .item {
   box-sizing: border-box;

@@ -70,7 +70,7 @@ export function Feed({ onOut }: { onOut: () => void }) {
   const showSamples = !error && dreams !== null && !more && dreams.length < 10;
   const [samples, setSamples] = useState<PublicDream[]>(() => [...SAMPLE_DREAMS]);
   return (
-    <section aria-label="みんなの夢">
+    <section aria-label="みんなの夢" className="feed">
       <div className="sky">
         <span>みんなの夢</span>
         <span className="sun">

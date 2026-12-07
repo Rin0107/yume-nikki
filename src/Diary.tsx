@@ -57,7 +57,7 @@ export function Diary({
   const q = query.trim();
   const shown = (dreams ?? []).filter((d) => !q || d.body.includes(q));
   return (
-    <section aria-label="日記">
+    <section aria-label="日記" className="diary">
       <div className="sky">
         <span>わたしの夢 · {new Date().getMonth() + 1}月</span>
         {profile ? (
