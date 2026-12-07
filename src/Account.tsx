@@ -57,7 +57,12 @@ export function AccountSheet({
           className="sheet"
         >
           <div className="grab" aria-hidden="true" />
-          <Handle profile={profile} onProfile={onProfile} />
+          <div className="who">
+            <span className="me" aria-hidden="true">
+              {profile.handle.slice(0, 1)}
+            </span>
+            <Handle profile={profile} onProfile={onProfile} />
+          </div>
           <div className="rows">
             <label>
               地域
@@ -77,6 +82,9 @@ export function AccountSheet({
             <a href="/api/export" download="yume-nikki.json">
               データをダウンロード
             </a>
+            <div className="row">
+              パスキー<span>登録済み</span>
+            </div>
             {/* ミュートしたユーザーの一覧は次の task */}
             <button type="button">ミュートしたユーザー</button>
             <button type="button" onClick={logout}>

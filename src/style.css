@@ -391,14 +391,14 @@ article.item > p {
   align-self: center;
 }
 /* アカウントのシートのユーザー名。押すとその場で入力欄と「保存」になる */
-.sheet > .name {
+.who .name {
   display: flex;
   align-items: center;
   gap: var(--sp-1);
   font-size: var(--fs-l);
   font-weight: 700;
 }
-.sheet > button.name {
+.who button.name {
   background: none;
   border: 0;
   padding: var(--sp-1) 0;
@@ -406,14 +406,30 @@ article.item > p {
   text-align: left;
   cursor: pointer;
 }
-.sheet > form.name .btn {
+.who form.name .btn {
   width: auto;
 }
-.sheet > form.name [role="alert"] {
+.who form.name [role="alert"] {
   flex-basis: 100%;
 }
-.sheet > form.name {
+.who form.name {
   flex-wrap: wrap;
+  flex: 1;
+}
+/* アカウントのシートの上: 頭の字の丸とユーザー名 */
+.who {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+}
+.who .me {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  font-size: var(--fs-l);
+  cursor: default;
 }
 .rows {
   display: flex;
@@ -424,7 +440,8 @@ article.item > p {
 }
 .rows > button,
 .rows > a,
-.rows > label {
+.rows > label,
+.rows > .row {
   display: flex;
   justify-content: space-between;
   text-align: left;
@@ -436,6 +453,9 @@ article.item > p {
   border: 0;
   border-bottom: 1px solid var(--cardline);
   cursor: pointer;
+}
+.rows > .row {
+  cursor: default;
 }
 .rows > :last-child {
   border-bottom: 0;
