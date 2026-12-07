@@ -68,11 +68,13 @@ test("AC-4: ログアウトで、はじめの画面に戻る", async () => {
 test("AC-5: アカウントを削除は確かめてから消し、はじめの画面に戻る。止めれば消さない", async () => {
   const el = await render();
   let sheet = await openSheet(el);
-  vi.mocked(confirm).mockReturnValueOnce(false);
+  const ask = () => document.querySelector('[role="alertdialog"]') as HTMLElement;
   await click(button(sheet, "アカウントを削除"));
+  await click(button(ask(), "やめる"));
   expect(w.calls).not.toContain("DELETE account");
   sheet = dialog("アカウント") as HTMLElement;
   await click(button(sheet, "アカウントを削除"));
+  await click(button(ask(), "削除する"));
   expect(w.calls).toContain("DELETE account");
   expect(button(el, "はじめる")).toBeDefined();
 });

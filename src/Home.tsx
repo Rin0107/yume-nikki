@@ -39,6 +39,7 @@ export function Home({
             aria-current={screen === id ? "page" : undefined}
             onClick={() => setScreen(id)}
           >
+            <i aria-hidden="true" />
             {label}
           </button>
         ))}
