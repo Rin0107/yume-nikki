@@ -66,12 +66,7 @@ export function AccountSheet({
           <div className="rows">
             <label>
               地域
-              <select
-                aria-label="地域"
-                className="field"
-                value={region}
-                onChange={(e) => changeRegion(e.target.value)}
-              >
+              <select aria-label="地域" value={region} onChange={(e) => changeRegion(e.target.value)}>
                 {REGIONS.map((r) => (
                   <option key={r.id} value={r.id}>
                     {r.name}
