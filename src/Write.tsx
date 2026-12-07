@@ -55,7 +55,7 @@ export function Write() {
     <section aria-label="書く">
       <div className="sky">
         <span>{date}</span>
-        <span>{sun}</span>
+        <span className="sun"><i aria-hidden="true" />{sun}</span>
       </div>
       <h2 className="big">
         どんな夢を

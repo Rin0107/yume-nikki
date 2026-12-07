@@ -73,7 +73,7 @@ export function Feed({ onOut }: { onOut: () => void }) {
     <section aria-label="みんなの夢">
       <div className="sky">
         <span>みんなの夢</span>
-        <span>{sky(now, regionById("tokyo")) === "dawn" ? "朝" : "夜"}</span>
+        <span className="sun"><i aria-hidden="true" />{sky(now, regionById("tokyo")) === "dawn" ? "朝" : "夜"}</span>
       </div>
       {error ? (
         <p role="alert" className="notice">
