@@ -374,6 +374,14 @@ article.item > p {
   min-height: 6rem;
   resize: none;
 }
+/* やめる | 保存: 同じ幅で横に並べる */
+.acts {
+  display: flex;
+  gap: var(--sp-1);
+}
+.acts button {
+  flex: 1;
+}
 .sheet > .danger {
   align-self: center;
   background: none;

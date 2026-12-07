@@ -20,7 +20,7 @@ const ask = () =>
 const start = async (el: Element) => {
   await tab(el, "日記");
   await click(el.querySelector('section[aria-label="日記"] [data-dream="d3"]'));
-  await click(button(dialog("夢をなおす") as Element, "消す"));
+  await click(button(dialog("夢をなおす") as Element, "この夢を消す"));
 };
 
 test("AC-1: 「消す」はアプリの確かめを出す。「やめる」なら消さず、編集のシートは残る", async () => {

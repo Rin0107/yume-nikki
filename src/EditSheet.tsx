@@ -88,14 +88,16 @@ export function EditSheet({
               {error}
             </p>
           )}
-          <button type="button" className="btn" disabled={busy} onClick={save}>
-            保存
-          </button>
-          <button type="button" className="btn-sub" onClick={onClose}>
-            やめる
-          </button>
+          <div className="acts">
+            <button type="button" className="btn-sub" onClick={onClose}>
+              やめる
+            </button>
+            <button type="button" className="btn" disabled={busy} onClick={save}>
+              保存
+            </button>
+          </div>
           <button type="button" className="danger" disabled={busy} onClick={ask}>
-            消す
+            この夢を消す
           </button>
         </div>
       </div>
