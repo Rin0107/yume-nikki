@@ -107,9 +107,8 @@ function Agree({ version, onDone }: { version: number; onDone: () => void }) {
     });
   };
   return (
-    <main aria-label="同意">
+    <main aria-label="同意" className="agree">
       <h1 className="big">はじめる前に</h1>
-      <LegalLinks />
       <label className="field">
         <input type="checkbox" checked={checked} onChange={(e) => setChecked(e.target.checked)} />
         利用規約とプライバシーポリシーに同意する
@@ -117,6 +116,7 @@ function Agree({ version, onDone }: { version: number; onDone: () => void }) {
       <button type="button" className="btn" disabled={!checked || busy} onClick={go}>
         同意してはじめる
       </button>
+      <LegalLinks />
       {error && (
         <p role="alert" className="notice">
           {error}
@@ -133,9 +133,10 @@ function Welcome({ onIn }: { onIn: () => void }) {
     f().then(onIn, (e: unknown) => setError(message(e)));
   };
   return (
-    <main>
-      <h1>夢日記</h1>
-      <p>起きてすぐの夢の断片を、10 秒で残す</p>
+    <main className="welcome">
+      <img className="logo" src="/icons/icon-192.png" alt="" width="96" height="96" />
+      <h1 className="big">夢日記</h1>
+      <p className="tagline">起きてすぐの夢の断片を、10 秒で残す</p>
       {/* パスキーに名前を付けさせない (持ち主の指定、2026-11-26)。端末の一覧にはアプリの名前で出る */}
       <button type="button" className="btn" onClick={run(() => register("夢日記"))}>
         はじめる
