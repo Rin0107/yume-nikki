@@ -88,14 +88,26 @@ export function Diary({
         </div>
       ) : (
         <>
-          <input
-            type="search"
-            className="field"
-            aria-label="探す"
-            placeholder="探す"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-          />
+          <div className="search">
+            <input
+              type="search"
+              className="field"
+              aria-label="探す"
+              placeholder="探す"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+            />
+            {query !== "" && (
+              <button
+                type="button"
+                className="clear"
+                aria-label="探す言葉を消す"
+                onClick={() => setQuery("")}
+              >
+                ×
+              </button>
+            )}
+          </div>
           {shown.length === 0 ? (
             <p className="empty">見つかりません</p>
           ) : (
