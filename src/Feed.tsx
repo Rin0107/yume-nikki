@@ -4,7 +4,7 @@ import { api, ApiError, type PublicDream } from "./client";
 import { loadRegion } from "./Account";
 import { Confirm } from "./Confirm";
 import { regionById } from "./regions";
-import { SAMPLE_DREAMS } from "./samples";
+import { samplesFor } from "./samples";
 import { STAMPS, type StampKind } from "./stamps";
 import { sky } from "./sun";
 import { relativeTime } from "./time";
@@ -73,7 +73,7 @@ export function Feed({ onOut, me }: { onOut: () => void; me: string }) {
   };
   // 公開の夢が少ない (続きがなく 10 件より少ない) ときは、本物の下にアプリが用意した見本を並べる
   const showSamples = !error && dreams !== null && !more && dreams.length < 10;
-  const [samples, setSamples] = useState<PublicDream[]>(() => [...SAMPLE_DREAMS]);
+  const [samples, setSamples] = useState<PublicDream[]>(() => samplesFor(new Date()));
   return (
     <section aria-label="みんなの夢" className="feed">
       <div className="sky">

@@ -71,3 +71,10 @@ export const SAMPLE_DREAMS: readonly PublicDream[] = [
     nice: 2,
   }),
 ];
+
+/** 見本の並びを端末の日付でずらす。同じ日のうちは同じ順 (Math.random は使わない) */
+export function samplesFor(now: Date): PublicDream[] {
+  const day = Math.floor((now.getTime() - now.getTimezoneOffset() * 60_000) / 86_400_000);
+  const k = day % SAMPLE_DREAMS.length;
+  return [...SAMPLE_DREAMS.slice(k), ...SAMPLE_DREAMS.slice(0, k)];
+}
