@@ -191,6 +191,12 @@ select {
   opacity: 0.5;
   cursor: default;
 }
+.btn:disabled {
+  background: var(--chip);
+  color: var(--sub);
+  border: 1px solid var(--cardline);
+  opacity: 1;
+}
 
 /* みんなの夢・日記: カードを縦に並べ、間をあける */
 .feed,
