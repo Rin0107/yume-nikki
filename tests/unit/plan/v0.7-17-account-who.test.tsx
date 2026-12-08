@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 // 計画 v0.7 の受け入れテスト (wk が sha256 で固定する。変えない)
 // 評価 5 [design]: アカウントのシートに見本の頭文字の丸がなく、見本の「パスキー」の行もない。
-// 見本 (案 D のアカウント): シートの上に .who (40px の頭の字の丸 .me + ユーザー名)。.rows に「パスキー」の行 (右に「登録済み」)。
+// 見本 (案 D のアカウント): シートの上に .who (40px の頭の字の丸 .me + ユーザー名)。.rows に「パスキー」の行 (右に「この端末」)。
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
 const pk = vi.hoisted(() => ({ register: vi.fn(), login: vi.fn() }));
@@ -36,12 +36,12 @@ test("AC-1: シートの .grab の次が .who。中に頭の字の丸 (.me、飾
   );
 });
 
-test("AC-2: .rows に「パスキー」の行 (押せない div.row、右に「登録済み」)", async () => {
+test("AC-2: .rows に「パスキー」の行 (押せない div.row、右に「この端末」)", async () => {
   const el = await render();
   const s = await open(el);
   const row = [...s.querySelectorAll(".rows > .row")].find((r) => r.textContent?.startsWith("パスキー"));
   expect(row?.tagName).toBe("DIV");
-  expect(row?.querySelector("span")?.textContent).toBe("登録済み");
+  expect(row?.querySelector("span")?.textContent).toBe("この端末");
 });
 
 test("AC-3: .who は横並び、中の .me は 40px の丸", () => {

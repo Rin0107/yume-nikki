@@ -108,6 +108,7 @@ function Agree({ version, onDone }: { version: number; onDone: () => void }) {
   };
   return (
     <main aria-label="同意" className="agree">
+      <img className="logo" src="/icons/icon-192.png" alt="" width="96" height="96" />
       <h1 className="big">はじめる前に</h1>
       <label className="field">
         <input type="checkbox" checked={checked} onChange={(e) => setChecked(e.target.checked)} />
