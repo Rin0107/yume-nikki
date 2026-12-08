@@ -254,6 +254,10 @@ article.item > p {
   border: 1px solid var(--acc);
   color: var(--acc);
 }
+.badge.sample {
+  color: var(--sub);
+  border-color: var(--cardline);
+}
 
 /* スタンプ (目立たない: 夢の文が主役) */
 .stamps {
