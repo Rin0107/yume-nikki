@@ -18,9 +18,20 @@ function isPhone(candidate: string): boolean {
   return /^0\d{9,10}$/.test(d);
 }
 
+// 見えない書式の字 (ゼロ幅の空白・接合子・語の結合子・BOM・ソフトハイフンなど Unicode の Cf) を消し、前後の空白を落とす
+export function visibleText(s: string): string {
+  return s.replace(/\p{Cf}/gu, "").trim();
+}
+
 export function findPersonalInfo(text: string): PiiKind | null {
+  // 先に見えない書式の字 (Cf) を消す (090 と 1234 のあいだのゼロ幅の空白→0901234)。挟んで検査をすり抜けられないように
   // 全角を半角にそろえ、区切りに使うダッシュの仲間と長音を - にそろえてから調べる (０９０ー１２３４→090-1234)
-  const s = text.normalize("NFKC").replace(DASHES, "-");
+  // 数字と数字のあいだの区切りの記号 (中黒・ドット・波ダッシュ・スラッシュ・下線・読点) も - にそろえる (090・1234→090-1234)
+  const s = text
+    .replace(/\p{Cf}/gu, "")
+    .normalize("NFKC")
+    .replace(DASHES, "-")
+    .replace(/(?<=\d)\s*[・･.~〜/_,、]\s*(?=\d)/g, "-");
   if (MAIL.test(s)) return "メールアドレス";
   if (URL_LIKE.test(s)) return "URL";
   if ((s.match(PHONE_CANDIDATE) ?? []).some(isPhone)) return "電話番号";

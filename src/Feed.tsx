@@ -127,7 +127,7 @@ export function Feed({ onOut, me }: { onOut: () => void; me: string }) {
           <article key={d.id} className="item" data-sample={d.id}>
             <div className="meta">
               <span className="who">{d.handle}</span>
-              <span className="badge">見本</span>
+              <span className="badge sample">見本</span>
             </div>
             <p>{d.body}</p>
             <Stamps
@@ -236,7 +236,9 @@ function Stamps({
   const [open, setOpen] = useState(false);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [popped, setPopped] = useState<StampKind | null>(null);
   const apply = (kind: StampKind, on: boolean) => {
+    setPopped(on ? kind : null);
     const n = (dream.stamps[kind] ?? 0) + (on ? 1 : -1);
     const mine = dream.mine.filter((k) => k !== kind);
     onChange({
@@ -275,6 +277,7 @@ function Stamps({
               key={s.kind}
               type="button"
               data-stamp={s.kind}
+              className={popped === s.kind ? "pop" : undefined}
               title={s.label}
               aria-label={`${s.label} ${n}`}
               aria-pressed={dream.mine.includes(s.kind)}
