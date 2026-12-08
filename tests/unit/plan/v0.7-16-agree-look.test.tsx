@@ -19,12 +19,13 @@ beforeEach(() => {
 });
 afterEach(teardown);
 
-test("AC-1: 同意の画面は main.agree。並びは h1 → label.field → .btn → .links", async () => {
+test("AC-1: 同意の画面は main.agree。並びは img.logo → h1 → label.field → .btn → .links", async () => {
   const el = await render();
   const main = el.querySelector('main[aria-label="同意"]') as HTMLElement;
   expect(main.classList.contains("agree")).toBe(true);
   const kids = [...main.children].filter((c) => c.getAttribute("role") !== "alert");
   expect(kids.map((c) => c.tagName + "." + [...c.classList].join("."))).toEqual([
+    "IMG.logo",
     "H1.big",
     "LABEL.field",
     "BUTTON.btn",
