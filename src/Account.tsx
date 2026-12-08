@@ -78,7 +78,7 @@ export function AccountSheet({
               データをダウンロード
             </a>
             <div className="row">
-              パスキー<span>登録済み</span>
+              パスキー<span>この端末</span>
             </div>
             <Mutes />
             <button type="button" onClick={logout}>
