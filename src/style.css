@@ -401,6 +401,10 @@ article.item > p {
   text-decoration: underline;
   cursor: pointer;
 }
+.sheet > .danger:not(.btn) {
+  color: var(--sub);
+  font-size: var(--fs-xs);
+}
 .grab {
   width: 36px;
   height: 4px;
