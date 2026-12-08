@@ -1,5 +1,5 @@
 // アカウントのシート。日記の右上の丸 (ユーザー名の頭の字) から開く。言葉は一般的な名前だけ (補足の説明文は置かない)。
-import { useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { z } from "zod";
 import { api, ApiError, type Profile } from "./client";
 import { Confirm } from "./Confirm";
@@ -122,6 +122,10 @@ function Mutes() {
   const [error, setError] = useState("");
   const fail = (e: unknown) => setError(e instanceof Error ? e.message : "失敗した");
   const reload = () => api.mutes().then(setList, fail);
+  useEffect(() => {
+    void reload();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const toggle = () => {
     setError("");
     if (open) {
@@ -137,8 +141,8 @@ function Mutes() {
   };
   return (
     <>
-      <button type="button" aria-expanded={open} onClick={toggle}>
-        ミュートしたユーザー
+      <button type="button" aria-label="ミュートしたユーザー" aria-expanded={open} onClick={toggle}>
+        ミュートしたユーザー{list && <span>{list.length}人</span>}
       </button>
       {open && list && (
         <ul aria-label="ミュートしたユーザー" className="mutes">
