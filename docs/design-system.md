@@ -11,7 +11,7 @@
 ### 色
 | 変数 | 夜 (`data-sky="night"`) | 夜明け (`data-sky="dawn"`) | 役目 |
 |---|---|---|---|
-| `--bg` | `#11131f` | `linear-gradient(180deg, #262946 0%, #4a3f63 38%, #9a6577 72%, #d9906f 100%)` | 地。空は body::before に画面に固定して描く。タブは地を塗らず透かす |
+| `--bg` | `#11131f` | `linear-gradient(180deg, #262946 0%, #4a3f63 38%, #9a6577 72%, #d9906f 100%)` | 地。空は body::before に画面に固定して描く。タブは透かしたまま、後ろに --sheet の下敷き (.tabs::before、opacity 0.94) を敷く |
 | `--text` | `#e3e5f1` | `#fff4ec` | 文字 |
 | `--sub` | `#8d92ac` | `#f1d3c6` | 控えめな文字 (日付・名前・時刻) |
 | `--acc` | `#f0b48a` | `#ffddb8` | 強調 (主のボタン・選んでいるもの・今のタブ) |
@@ -49,6 +49,7 @@
 - `.feed` `.diary` みんなの夢・日記の画面 (section)。カード (`.item`) を直の子として縦に並べ、間は `--sp-2`
 - `.meta` 名前と時刻の行
 - `.badge` 「公開中」の小さな印
+- `.badge.sample` 見本の夢の「見本」の印。字は --sub、枠は --cardline (本物より控えめ)
 - `.veil` シートの後ろの幕。押すとシートを閉じる
 - `Confirm` (src/Confirm.tsx) 確かめのシート。`.veil.confirm` の中の `.sheet`、role=alertdialog、aria-label は問い。主は `.btn.danger`、やめるは `.btn-sub`。ブラウザの confirm() は使わない
 - `.sheet` 下から出るシート (編集・アカウント・通報)。中の見出し (h3) と箇条書き (ul) は点なし・字下げなし
@@ -58,7 +59,7 @@
 - `.me` 頭の字の丸。右上に置き、押すとアカウントのシート
 - `.stamps` 夢に押されたスタンプの列。目立たない (夢の文が主役)。自分が押したものは `aria-pressed="true"`
 - `.shelf` スタンプを選ぶ棚 (＋ で開く)
-- `.tabs` 下のタブ (書く・日記・みんなの夢)。今の画面は `aria-current="page"`。字の上に 18px・角丸 6px の印 (i)。今のタブの印は --acc
+- `.tabs` 下のタブ (書く・日記・みんなの夢)。今の画面は `aria-current="page"`。字の上に 18px・角丸 6px の印 (i)。今のタブの印は --acc。後ろに .tabs::before の下敷き (--sheet) を敷き、本文が透けて重ならない
 - `.field` 入力欄とチェックの行 (名前・同意のチェック)。チェックは角丸 6px の四角、--acc の線、押すと --acc で塗り ✓
 - `.notice` 知らせ。失敗は `role="alert"`、できたは `role="status"`
 - `.empty` 空と読み込み中の表示
