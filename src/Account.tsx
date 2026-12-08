@@ -122,9 +122,9 @@ function Mutes() {
   const [error, setError] = useState("");
   const fail = (e: unknown) => setError(e instanceof Error ? e.message : "失敗した");
   const reload = () => api.mutes().then(setList, fail);
+  // 開いたときに人数だけ先に読む。失敗しても知らせない (人数を出さないだけ。行を開けば reload が知らせる)
   useEffect(() => {
-    void reload();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    api.mutes().then(setList, () => undefined);
   }, []);
   const toggle = () => {
     setError("");
