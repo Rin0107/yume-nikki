@@ -596,6 +596,20 @@ article.item > p {
 .field:focus-within {
   border-color: var(--acc);
 }
+.field:focus {
+  border-color: var(--acc);
+}
+.field:focus-visible,
+.field input:focus-visible {
+  outline: none;
+}
+.well:focus {
+  border-color: var(--acc);
+  outline: none;
+}
+.well:focus-visible {
+  outline: none;
+}
 .field input[type="checkbox"] {
   appearance: none;
   -webkit-appearance: none;
