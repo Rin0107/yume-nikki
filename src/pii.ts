@@ -20,7 +20,11 @@ function isPhone(candidate: string): boolean {
 
 export function findPersonalInfo(text: string): PiiKind | null {
   // 全角を半角にそろえ、区切りに使うダッシュの仲間と長音を - にそろえてから調べる (０９０ー１２３４→090-1234)
-  const s = text.normalize("NFKC").replace(DASHES, "-");
+  // 数字と数字のあいだの区切りの記号 (中黒・ドット・波ダッシュ・スラッシュ・下線・読点) も - にそろえる (090・1234→090-1234)
+  const s = text
+    .normalize("NFKC")
+    .replace(DASHES, "-")
+    .replace(/(?<=\d)\s*[・･.~〜/_,、]\s*(?=\d)/g, "-");
   if (MAIL.test(s)) return "メールアドレス";
   if (URL_LIKE.test(s)) return "URL";
   if ((s.match(PHONE_CANDIDATE) ?? []).some(isPhone)) return "電話番号";
