@@ -49,6 +49,7 @@
 - `.feed` `.diary` みんなの夢・日記の画面 (section)。カード (`.item`) を直の子として縦に並べ、間は `--sp-2`
 - `.meta` 名前と時刻の行
 - `.badge` 「公開中」の小さな印
+- `.badge.sample` 見本の夢の「見本」の印。字は --sub、枠は --cardline (本物より控えめ)
 - `.veil` シートの後ろの幕。押すとシートを閉じる
 - `Confirm` (src/Confirm.tsx) 確かめのシート。`.veil.confirm` の中の `.sheet`、role=alertdialog、aria-label は問い。主は `.btn.danger`、やめるは `.btn-sub`。ブラウザの confirm() は使わない
 - `.sheet` 下から出るシート (編集・アカウント・通報)。中の見出し (h3) と箇条書き (ul) は点なし・字下げなし
