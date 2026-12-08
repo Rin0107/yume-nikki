@@ -33,13 +33,13 @@ export function Write() {
   const [text, setText] = useState("");
   const [isPublic, setPublic] = useState(false);
   const [error, setError] = useState("");
-  const [done, setDone] = useState(false);
+  const [done, setDone] = useState("");
   const [busy, setBusy] = useState(false);
   const [date, sun] = skyLine();
   const send = () => {
     const body = text.trim();
     if (!body || busy) return;
-    setDone(false);
+    setDone("");
     const kind = findPersonalInfo(body);
     if (kind) {
       setError(`個人が分かること (${kind}) は書けません`);
@@ -50,10 +50,11 @@ export function Write() {
     api.addDream({ body, dreamtOn: today(), isPublic }).then(
       () => {
         setText("");
-        setDone(true);
+        setDone(isPublic ? "残して公開しました" : "日記に残しました");
         setBusy(false);
       },
       (e: unknown) => {
+        setDone("");
         setError(e instanceof Error ? e.message : "失敗した");
         setBusy(false);
       },
@@ -117,7 +118,7 @@ export function Write() {
       )}
       {done && (
         <p role="status" className="notice">
-          日記に残しました
+          {done}
         </p>
       )}
     </section>
