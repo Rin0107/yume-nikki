@@ -127,7 +127,7 @@ export function Feed({ onOut, me }: { onOut: () => void; me: string }) {
           <article key={d.id} className="item" data-sample={d.id}>
             <div className="meta">
               <span className="who">{d.handle}</span>
-              <span className="badge">見本</span>
+              <span className="badge sample">見本</span>
             </div>
             <p>{d.body}</p>
             <Stamps
