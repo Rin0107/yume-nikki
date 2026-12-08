@@ -290,6 +290,9 @@ article.item > p {
   font-size: var(--fs-xs);
   cursor: pointer;
 }
+.stamps button {
+  min-height: 28px;
+}
 .stamps .hit,
 .stamps [aria-pressed="true"] {
   color: var(--acc);
@@ -301,7 +304,7 @@ article.item > p {
 }
 .shelf {
   display: flex;
-  gap: 2px;
+  gap: 4px;
   margin-top: var(--sp-1);
   padding: 3px;
   border-radius: var(--r-pill);
@@ -310,8 +313,8 @@ article.item > p {
   width: max-content;
 }
 .shelf button {
-  width: 30px;
-  height: 30px;
+  width: 40px;
+  height: 40px;
   padding: 0;
   font-size: var(--fs-l);
   line-height: 1;
