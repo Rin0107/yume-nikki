@@ -773,28 +773,10 @@ input[type="search"]::-webkit-search-cancel-button {
   font-size: var(--fs-s);
   cursor: pointer;
 }
-
-/* アカウントのシートの「ミュートしたユーザー」の一覧 */
-.mutes {
-  list-style: none;
-  margin: 0;
-  padding: 0 var(--sp-2);
-  background: var(--chip);
-  border-bottom: 1px solid var(--cardline);
-}
-.mutes li {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: var(--sp-1) 0;
-  font-size: var(--fs-m);
-}
-.mutes button {
-  background: none;
-  border: 0;
-  color: var(--acc);
-  font-size: var(--fs-s);
-  cursor: pointer;
+.mutes .empty {
+  color: var(--sub);
+  padding: var(--sp-1) var(--sp-2);
+  text-align: left;
 }
 
 /* はじめの画面: アイコン → 名前 → 一言 → ボタンを画面の縦の真ん中に */

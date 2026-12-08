@@ -149,7 +149,7 @@ function Mutes() {
       {open && list && (
         <ul aria-label="ミュートしたユーザー" className="mutes">
           {list.length === 0 ? (
-            <li>いません</li>
+            <li className="empty">いません</li>
           ) : (
             list.map((m) => (
               <li key={m.handle}>
