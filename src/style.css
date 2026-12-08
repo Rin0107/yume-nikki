@@ -191,6 +191,12 @@ select {
   opacity: 0.5;
   cursor: default;
 }
+.btn:disabled {
+  background: var(--chip);
+  color: var(--sub);
+  border: 1px solid var(--cardline);
+  opacity: 1;
+}
 
 /* みんなの夢・日記: カードを縦に並べ、間をあける */
 .feed,
@@ -253,6 +259,10 @@ article.item > p {
   border-radius: var(--r-pill);
   border: 1px solid var(--acc);
   color: var(--acc);
+}
+.badge.sample {
+  color: var(--sub);
+  border-color: var(--cardline);
 }
 
 /* スタンプ (目立たない: 夢の文が主役) */
@@ -523,6 +533,16 @@ article.item > p {
   border-top: 1px solid var(--cardline);
   font-size: var(--fs-s);
   z-index: 5;
+  isolation: isolate;
+}
+.tabs::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--sheet);
+  opacity: 0.94;
+  pointer-events: none;
 }
 .tabs a,
 .tabs button {

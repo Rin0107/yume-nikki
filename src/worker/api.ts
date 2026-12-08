@@ -3,7 +3,7 @@
 // 利用者 ID は index.ts がセッションから決めて渡す。クライアントから受け取らない。
 import { z } from "zod";
 import { randomHandle } from "../handle";
-import { findPersonalInfo } from "../pii";
+import { findPersonalInfo, visibleText } from "../pii";
 import { STAMP_KINDS } from "../stamps";
 import { TERMS_VERSION } from "../terms";
 import { LIMITS, type Profile, type Store } from "./db";
@@ -15,7 +15,12 @@ const Id = z.string().regex(/^[A-Za-z0-9_-]{1,64}$/);
 
 export const MAX_DREAM_CHARS = 500;
 export const DREAMS_PER_HOUR = 30;
-const DreamBody = z.string().trim().min(1).max(MAX_DREAM_CHARS);
+// 見えない字 (Cf) と空白だけの夢は空として断る
+const DreamBody = z
+  .string()
+  .max(MAX_DREAM_CHARS)
+  .refine((s) => visibleText(s).length > 0)
+  .transform((s) => s.trim());
 
 export const STAMPS_PER_HOUR = 120;
 const StampInput = z.object({ kind: z.enum(STAMP_KINDS) });
