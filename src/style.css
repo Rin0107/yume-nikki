@@ -527,6 +527,16 @@ article.item > p {
   border-top: 1px solid var(--cardline);
   font-size: var(--fs-s);
   z-index: 5;
+  isolation: isolate;
+}
+.tabs::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--sheet);
+  opacity: 0.94;
+  pointer-events: none;
 }
 .tabs a,
 .tabs button {
