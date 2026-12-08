@@ -37,8 +37,8 @@ test("AC-2: .agree は画面の高さで縦の真ん中にまとめる", () => {
   expect(prop(".agree", "justify-content")).toBe("center");
 });
 
-test("AC-3: 大きな見出しの段 --fs-xl (1.5rem) を :root に足し、.agree h1 に使う", () => {
-  expect(prop(":root", "--fs-xl")).toBe("1.5rem");
+test("AC-3: 大きな見出しの段 --fs-xl (1.625rem) を :root に足し、.agree h1 に使う", () => {
+  expect(prop(":root", "--fs-xl")).toBe("1.625rem");
   expect(prop(".agree h1", "font-size")).toBe("var(--fs-xl)");
 });
 

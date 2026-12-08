@@ -33,11 +33,11 @@
   --r-sheet: 22px;
   --r-field: 12px;
   --r-pill: 99px;
-  --fs-xs: 0.6875rem;
-  --fs-s: 0.75rem;
-  --fs-m: 0.875rem;
-  --fs-l: 1.125rem;
-  --fs-xl: 1.5rem;
+  --fs-xs: 0.75rem;
+  --fs-s: 0.8125rem;
+  --fs-m: 0.9375rem;
+  --fs-l: 1.1875rem;
+  --fs-xl: 1.625rem;
   --sp-0: 0.25rem;
   --sp-1: 0.5rem;
   --sp-2: 0.75rem;
@@ -191,6 +191,12 @@ select {
   opacity: 0.5;
   cursor: default;
 }
+.btn:disabled {
+  background: var(--chip);
+  color: var(--sub);
+  border: 1px solid var(--cardline);
+  opacity: 1;
+}
 
 /* みんなの夢・日記: カードを縦に並べ、間をあける */
 .feed,
@@ -253,6 +259,10 @@ article.item > p {
   border-radius: var(--r-pill);
   border: 1px solid var(--acc);
   color: var(--acc);
+}
+.badge.sample {
+  color: var(--sub);
+  border-color: var(--cardline);
 }
 
 /* スタンプ (目立たない: 夢の文が主役) */
@@ -523,6 +533,16 @@ article.item > p {
   border-top: 1px solid var(--cardline);
   font-size: var(--fs-s);
   z-index: 5;
+  isolation: isolate;
+}
+.tabs::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--sheet);
+  opacity: 0.94;
+  pointer-events: none;
 }
 .tabs a,
 .tabs button {
