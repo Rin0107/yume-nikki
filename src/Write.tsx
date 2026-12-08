@@ -85,6 +85,12 @@ export function Write() {
           setText(e.target.value);
           setError("");
         }}
+        onKeyDown={(e) => {
+          if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) {
+            e.preventDefault();
+            send();
+          }
+        }}
       />
       <div role="group" aria-label="公開範囲" className="toggle">
         <button
