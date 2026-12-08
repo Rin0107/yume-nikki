@@ -19,12 +19,13 @@ beforeEach(() => {
 });
 afterEach(teardown);
 
-test("AC-1: 同意の画面は main.agree。並びは h1 → label.field → .btn → .links", async () => {
+test("AC-1: 同意の画面は main.agree。並びは img.logo → h1 → label.field → .btn → .links", async () => {
   const el = await render();
   const main = el.querySelector('main[aria-label="同意"]') as HTMLElement;
   expect(main.classList.contains("agree")).toBe(true);
   const kids = [...main.children].filter((c) => c.getAttribute("role") !== "alert");
   expect(kids.map((c) => c.tagName + "." + [...c.classList].join("."))).toEqual([
+    "IMG.logo",
     "H1.big",
     "LABEL.field",
     "BUTTON.btn",
@@ -37,8 +38,8 @@ test("AC-2: .agree は画面の高さで縦の真ん中にまとめる", () => {
   expect(prop(".agree", "justify-content")).toBe("center");
 });
 
-test("AC-3: 大きな見出しの段 --fs-xl (1.5rem) を :root に足し、.agree h1 に使う", () => {
-  expect(prop(":root", "--fs-xl")).toBe("1.5rem");
+test("AC-3: 大きな見出しの段 --fs-xl (1.625rem) を :root に足し、.agree h1 に使う", () => {
+  expect(prop(":root", "--fs-xl")).toBe("1.625rem");
   expect(prop(".agree h1", "font-size")).toBe("var(--fs-xl)");
 });
 
