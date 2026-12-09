@@ -3,8 +3,8 @@
 // /api/me が signedIn: false なら、はじめの画面を出し、プロフィールを読みに行かない。
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
-const pk = vi.hoisted(() => ({ register: vi.fn(), login: vi.fn() }));
-vi.mock("../../../src/passkey", () => pk);
+const pk = vi.hoisted(() => ({ startGoogle: vi.fn(), finishGoogle: vi.fn(async () => false) }));
+vi.mock("../../../src/google", () => pk);
 
 import { api } from "../../../src/client";
 import { button, render, setup, teardown, type World } from "./app-harness";
@@ -16,10 +16,9 @@ beforeEach(() => {
 });
 afterEach(teardown);
 
-test("AC-4: signedIn: false で、はじめの画面 (はじめる・パスキーでログイン)。profile は呼ばない", async () => {
+test("AC-4: signedIn: false で、はじめの画面 (Google ではじめる)。profile は呼ばない", async () => {
   const el = await render();
-  expect(button(el, "はじめる")).toBeDefined();
-  expect(button(el, "パスキーでログイン")).toBeDefined();
+  expect(button(el, "Google ではじめる")).toBeDefined();
   expect(w.calls.filter((c) => c.startsWith("GET profile"))).toEqual([]);
 });
 

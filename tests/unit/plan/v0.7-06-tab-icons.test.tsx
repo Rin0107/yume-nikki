@@ -4,8 +4,8 @@
 // 見本 (ui-mock.html 案 D の .tab): 字の上に 18px の角丸 6px の印。ふだんは --chip、今のタブは --acc。
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
-const pk = vi.hoisted(() => ({ register: vi.fn(), login: vi.fn() }));
-vi.mock("../../../src/passkey", () => pk);
+const pk = vi.hoisted(() => ({ startGoogle: vi.fn(), finishGoogle: vi.fn(async () => false) }));
+vi.mock("../../../src/google", () => pk);
 
 import { render, setup, teardown } from "./app-harness";
 import { prop } from "./v0.7-css";

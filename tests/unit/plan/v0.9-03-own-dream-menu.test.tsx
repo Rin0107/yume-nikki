@@ -5,8 +5,8 @@
 // app-harness の自分のユーザー名は「ねむいアザラシ」で、みんなの夢の p1 が自分の夢、p2 がほかの人の夢。
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
-const pk = vi.hoisted(() => ({ register: vi.fn(), login: vi.fn() }));
-vi.mock("../../../src/passkey", () => pk);
+const pk = vi.hoisted(() => ({ startGoogle: vi.fn(), finishGoogle: vi.fn(async () => false) }));
+vi.mock("../../../src/google", () => pk);
 
 import { FEED, button, render, setup, tab, teardown } from "./app-harness";
 

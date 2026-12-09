@@ -3,8 +3,8 @@
 // 体験の核 3: 公開された夢が新着の流れに新しい順に並ぶ (ランダムなユーザー名と「何分前」)。夢の文が主役。
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
-const pk = vi.hoisted(() => ({ register: vi.fn(), login: vi.fn() }));
-vi.mock("../../../src/passkey", () => pk);
+const pk = vi.hoisted(() => ({ startGoogle: vi.fn(), finishGoogle: vi.fn(async () => false) }));
+vi.mock("../../../src/google", () => pk);
 
 import { relativeTime } from "../../../src/time";
 import { render, setup, tab, teardown, type World } from "./app-harness";

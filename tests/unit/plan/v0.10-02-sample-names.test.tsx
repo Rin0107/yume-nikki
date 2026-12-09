@@ -4,8 +4,8 @@
 // 見本を 10 件以上にし、1 件ずつ違う、夢を見ていそうなユーザー名 (例「3時のクジラ」) を付ける。「見本」の印 (.badge) は残す。
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
-const pk = vi.hoisted(() => ({ register: vi.fn(), login: vi.fn() }));
-vi.mock("../../../src/passkey", () => pk);
+const pk = vi.hoisted(() => ({ startGoogle: vi.fn(), finishGoogle: vi.fn(async () => false) }));
+vi.mock("../../../src/google", () => pk);
 
 import { SAMPLE_DREAMS } from "../../../src/samples";
 import { findPersonalInfo } from "../../../src/pii";

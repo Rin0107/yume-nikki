@@ -3,8 +3,8 @@
 // 体験の核 3: 新着の流れを眺め続けられる。サーバーは 1 回に 50 件まで (LIMITS.feed) なので、続きは「もっと見る」で読む。
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
-const pk = vi.hoisted(() => ({ register: vi.fn(), login: vi.fn() }));
-vi.mock("../../../src/passkey", () => pk);
+const pk = vi.hoisted(() => ({ startGoogle: vi.fn(), finishGoogle: vi.fn(async () => false) }));
+vi.mock("../../../src/google", () => pk);
 
 import { button, click, render, setup, tab, teardown, type World } from "./app-harness";
 

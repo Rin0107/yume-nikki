@@ -3,8 +3,8 @@ import { useEffect, useState } from "react";
 import { loadRegion, REGION_CHANGED } from "./Account";
 import { api, type Profile } from "./client";
 import { Home } from "./Home";
+import { finishGoogle, startGoogle } from "./google";
 import { LegalLinks } from "./Legal";
-import { login, register } from "./passkey";
 import { regionById } from "./regions";
 import { sky } from "./sun";
 
@@ -44,6 +44,7 @@ export function App() {
   const [version, setVersion] = useState(0);
   const [profile, setProfile] = useState<Profile | null>(null);
   const [error, setError] = useState("");
+  const [loginError, setLoginError] = useState("");
   useSky();
   const check = () => {
     api.me().then(
@@ -68,7 +69,13 @@ export function App() {
       () => setState("out"),
     );
   };
-  useEffect(check, []);
+  // Google から戻ったところなら、先にログインを済ませる
+  useEffect(() => {
+    finishGoogle().then(check, (e: unknown) => {
+      setLoginError(message(e));
+      check();
+    });
+  }, []);
   if (state === "loading")
     return (
       <main aria-busy="true">
@@ -90,7 +97,7 @@ export function App() {
   return state === "in" ? (
     <Home profile={profile} onOut={() => setState("out")} onProfile={setProfile} />
   ) : (
-    <Welcome onIn={check} />
+    <Welcome initialError={loginError} />
   );
 }
 
@@ -127,23 +134,25 @@ function Agree({ version, onDone }: { version: number; onDone: () => void }) {
   );
 }
 
-function Welcome({ onIn }: { onIn: () => void }) {
-  const [error, setError] = useState("");
-  const run = (f: () => Promise<void>) => () => {
+function Welcome({ initialError }: { initialError: string }) {
+  const [error, setError] = useState(initialError);
+  const [busy, setBusy] = useState(false);
+  const google = () => {
     setError("");
-    f().then(onIn, (e: unknown) => setError(message(e)));
+    setBusy(true);
+    startGoogle().catch((e: unknown) => {
+      setError(message(e));
+      setBusy(false);
+    });
   };
   return (
     <main className="welcome">
       <img className="logo" src="/icons/icon-192.png" alt="" width="96" height="96" />
       <h1 className="big">夢日記</h1>
       <p className="tagline">起きてすぐの夢の断片を、10 秒で残す</p>
-      {/* パスキーに名前を付けさせない (持ち主の指定、2026-11-26)。端末の一覧にはアプリの名前で出る */}
-      <button type="button" className="btn" onClick={run(() => register("夢日記"))}>
-        はじめる
-      </button>
-      <button type="button" className="btn-sub" onClick={run(login)}>
-        パスキーでログイン
+      {/* ログインは Google だけ (持ち主の決定 2026-12-09)。はじめての人も前からの人も同じボタン */}
+      <button type="button" className="btn" disabled={busy} onClick={google}>
+        Google ではじめる
       </button>
       {error && (
         <p role="alert" className="notice">

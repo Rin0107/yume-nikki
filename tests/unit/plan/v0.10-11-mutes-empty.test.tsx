@@ -4,8 +4,8 @@
 // 空の行は li.empty にして、ほかの空の表示と同じ --sub の字で、左右に --sp-2 の余白を取る。
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
-const pk = vi.hoisted(() => ({ register: vi.fn(), login: vi.fn() }));
-vi.mock("../../../src/passkey", () => pk);
+const pk = vi.hoisted(() => ({ startGoogle: vi.fn(), finishGoogle: vi.fn(async () => false) }));
+vi.mock("../../../src/google", () => pk);
 
 import { button, click, dialog, render, setup, tab, teardown, type World } from "./app-harness";
 import { prop } from "./v0.7-css";

@@ -4,8 +4,8 @@
 // 「＋」で 4 つの絵文字の棚が開き、押すと +1 で色が付く。もう一度押すと取り消し。まだ誰も押していないスタンプは棚を開くまで出さない。
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
-const pk = vi.hoisted(() => ({ register: vi.fn(), login: vi.fn() }));
-vi.mock("../../../src/passkey", () => pk);
+const pk = vi.hoisted(() => ({ startGoogle: vi.fn(), finishGoogle: vi.fn(async () => false) }));
+vi.mock("../../../src/google", () => pk);
 
 import { click, render, setup, tab, teardown, type World } from "./app-harness";
 

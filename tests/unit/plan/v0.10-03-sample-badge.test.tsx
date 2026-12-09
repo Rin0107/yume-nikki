@@ -4,8 +4,8 @@
 // 見本の印は .badge.sample にし、控えめな色 (字は --sub、枠は --cardline) にする。日記の「公開中」(.badge) はそのまま。
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
-const pk = vi.hoisted(() => ({ register: vi.fn(), login: vi.fn() }));
-vi.mock("../../../src/passkey", () => pk);
+const pk = vi.hoisted(() => ({ startGoogle: vi.fn(), finishGoogle: vi.fn(async () => false) }));
+vi.mock("../../../src/google", () => pk);
 
 import { readFileSync } from "node:fs";
 import { render, setup, tab, teardown, type World } from "./app-harness";

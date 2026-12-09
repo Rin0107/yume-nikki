@@ -4,8 +4,8 @@
 // 見本のスタンプは画面の中だけで数え、サーバーには送らない (見本はサーバーにない)。
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
-const pk = vi.hoisted(() => ({ register: vi.fn(), login: vi.fn() }));
-vi.mock("../../../src/passkey", () => pk);
+const pk = vi.hoisted(() => ({ startGoogle: vi.fn(), finishGoogle: vi.fn(async () => false) }));
+vi.mock("../../../src/google", () => pk);
 
 import { button, click, render, setup, tab, teardown, type World } from "./app-harness";
 

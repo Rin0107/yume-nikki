@@ -4,8 +4,8 @@
 // 見本の並びを、みんなの夢を開いた日 (端末の日付) で決まった順にずらす。同じ日のうちは同じ順 (並びが跳ねない)。
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
-const pk = vi.hoisted(() => ({ register: vi.fn(), login: vi.fn() }));
-vi.mock("../../../src/passkey", () => pk);
+const pk = vi.hoisted(() => ({ startGoogle: vi.fn(), finishGoogle: vi.fn(async () => false) }));
+vi.mock("../../../src/google", () => pk);
 
 import { SAMPLE_DREAMS } from "../../../src/samples";
 import { render, setup, tab, teardown, type World } from "./app-harness";

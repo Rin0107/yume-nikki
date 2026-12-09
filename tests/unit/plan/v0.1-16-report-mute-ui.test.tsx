@@ -3,8 +3,8 @@
 // 荒らし対策の画面: 公開の夢ごとに「その他」から「通報する」「この人をミュート」。
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
-const pk = vi.hoisted(() => ({ register: vi.fn(), login: vi.fn() }));
-vi.mock("../../../src/passkey", () => pk);
+const pk = vi.hoisted(() => ({ startGoogle: vi.fn(), finishGoogle: vi.fn(async () => false) }));
+vi.mock("../../../src/google", () => pk);
 
 import { FEED, button, click, render, setup, tab, teardown, type World } from "./app-harness";
 

@@ -4,8 +4,8 @@
 // src/Confirm.tsx の確かめのシート (role="alertdialog"、「この夢を消しますか」) を使う。
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
-const pk = vi.hoisted(() => ({ register: vi.fn(), login: vi.fn() }));
-vi.mock("../../../src/passkey", () => pk);
+const pk = vi.hoisted(() => ({ startGoogle: vi.fn(), finishGoogle: vi.fn(async () => false) }));
+vi.mock("../../../src/google", () => pk);
 
 import { button, click, dialog, render, setup, tab, teardown, type World } from "./app-harness";
 

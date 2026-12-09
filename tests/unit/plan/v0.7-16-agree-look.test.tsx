@@ -6,8 +6,8 @@
 // 並びは 見出し → チェックの行 → 主のボタン → 規約・ポリシーの小さな字の行。チェックは --acc の角丸の四角。
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
-const pk = vi.hoisted(() => ({ register: vi.fn(), login: vi.fn() }));
-vi.mock("../../../src/passkey", () => pk);
+const pk = vi.hoisted(() => ({ startGoogle: vi.fn(), finishGoogle: vi.fn(async () => false) }));
+vi.mock("../../../src/google", () => pk);
 
 import { render, setup, teardown, type World } from "./app-harness";
 import { prop } from "./v0.7-css";

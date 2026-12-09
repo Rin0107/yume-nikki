@@ -3,8 +3,8 @@
 // 体験の核 2: 自分の夢日記として見返せる (日付ごと。キーワードで探せる)。公開中の夢には「公開中」の印。
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
-const pk = vi.hoisted(() => ({ register: vi.fn(), login: vi.fn() }));
-vi.mock("../../../src/passkey", () => pk);
+const pk = vi.hoisted(() => ({ startGoogle: vi.fn(), finishGoogle: vi.fn(async () => false) }));
+vi.mock("../../../src/google", () => pk);
 
 import { render, setup, tab, teardown, type, type World } from "./app-harness";
 

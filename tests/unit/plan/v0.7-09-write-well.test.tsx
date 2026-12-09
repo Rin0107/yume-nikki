@@ -5,8 +5,8 @@
 // 書く画面を .write にし、縦に並べて間を --sp-3 に、入力欄は残りの高さいっぱい (flex: 1)・つまみなし。
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
-const pk = vi.hoisted(() => ({ register: vi.fn(), login: vi.fn() }));
-vi.mock("../../../src/passkey", () => pk);
+const pk = vi.hoisted(() => ({ startGoogle: vi.fn(), finishGoogle: vi.fn(async () => false) }));
+vi.mock("../../../src/google", () => pk);
 
 import { render, setup, teardown } from "./app-harness";
 import { prop } from "./v0.7-css";

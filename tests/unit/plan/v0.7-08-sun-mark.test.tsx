@@ -5,8 +5,8 @@
 // 書く画面の「日の出 …」と、みんなの夢の上の段の「朝 / 夜」の両方に付ける。
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
-const pk = vi.hoisted(() => ({ register: vi.fn(), login: vi.fn() }));
-vi.mock("../../../src/passkey", () => pk);
+const pk = vi.hoisted(() => ({ startGoogle: vi.fn(), finishGoogle: vi.fn(async () => false) }));
+vi.mock("../../../src/google", () => pk);
 
 import { render, setup, tab, teardown } from "./app-harness";
 import { prop } from "./v0.7-css";

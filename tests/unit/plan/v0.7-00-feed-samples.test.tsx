@@ -5,8 +5,8 @@
 // 見本は本物と見分けられる (「見本」の印・data-sample)。サーバーには何も送らない。
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
-const pk = vi.hoisted(() => ({ register: vi.fn(), login: vi.fn() }));
-vi.mock("../../../src/passkey", () => pk);
+const pk = vi.hoisted(() => ({ startGoogle: vi.fn(), finishGoogle: vi.fn(async () => false) }));
+vi.mock("../../../src/google", () => pk);
 
 import { SAMPLE_DREAMS } from "../../../src/samples";
 import { findPersonalInfo } from "../../../src/pii";

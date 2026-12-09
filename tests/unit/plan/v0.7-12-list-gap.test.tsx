@@ -4,8 +4,8 @@
 // みんなの夢の section を .feed、日記の section を .diary にし、縦に並べて間を --sp-2 にする。
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
-const pk = vi.hoisted(() => ({ register: vi.fn(), login: vi.fn() }));
-vi.mock("../../../src/passkey", () => pk);
+const pk = vi.hoisted(() => ({ startGoogle: vi.fn(), finishGoogle: vi.fn(async () => false) }));
+vi.mock("../../../src/google", () => pk);
 
 import { render, setup, tab, teardown } from "./app-harness";
 import { prop } from "./v0.7-css";

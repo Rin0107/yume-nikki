@@ -5,8 +5,8 @@
 // 主の操作は .btn.danger、やめるは .btn-sub。
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
-const pk = vi.hoisted(() => ({ register: vi.fn(), login: vi.fn() }));
-vi.mock("../../../src/passkey", () => pk);
+const pk = vi.hoisted(() => ({ startGoogle: vi.fn(), finishGoogle: vi.fn(async () => false) }));
+vi.mock("../../../src/google", () => pk);
 
 import { button, click, dialog, render, setup, tab, teardown, type World } from "./app-harness";
 
@@ -52,7 +52,7 @@ test("AC-3: 「削除する」で消して、はじめの画面に戻る", async
   await start(el);
   await click(button(ask() as Element, "削除する"));
   expect(w.calls).toContain("DELETE account");
-  expect(button(el, "はじめる")).toBeDefined();
+  expect(button(el, "Google ではじめる")).toBeDefined();
 });
 
 test("AC-4: src/Confirm.tsx が Confirm を出す", async () => {

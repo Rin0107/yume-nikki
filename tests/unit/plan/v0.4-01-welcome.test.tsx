@@ -3,8 +3,8 @@
 // 評価 2 (2026-11-29): ようこその画面に開発用の goal の文がそのまま出ていて、見出しも英字の yume-nikki だった。
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
-const pk = vi.hoisted(() => ({ register: vi.fn(), login: vi.fn() }));
-vi.mock("../../../src/passkey", () => pk);
+const pk = vi.hoisted(() => ({ startGoogle: vi.fn(), finishGoogle: vi.fn(async () => false) }));
+vi.mock("../../../src/google", () => pk);
 
 import { render, setup, teardown, type World } from "./app-harness";
 
@@ -28,10 +28,11 @@ test("AC-2: 開発用の goal の文 (data-testid=goal) を出さず、一言の
   expect(el.querySelector("h1 + p")?.textContent).toBe("起きてすぐの夢の断片を、10 秒で残す");
 });
 
-test("AC-3: はじめる・パスキーでログインのボタンと、規約のリンクは残る", async () => {
+// 2026-12-09 持ち主の決定でログインは Google だけ。「はじめる」「パスキーでログイン」は「Google ではじめる」1 つに
+test("AC-3: Google ではじめるのボタンと、規約のリンクは残る", async () => {
   const el = await render();
   const names = [...el.querySelectorAll("button")].map((b) => b.textContent?.trim());
-  expect(names).toContain("はじめる");
-  expect(names).toContain("パスキーでログイン");
+  expect(names).toContain("Google ではじめる");
+  expect(names).not.toContain("パスキーでログイン");
   expect(el.textContent).toContain("利用規約");
 });

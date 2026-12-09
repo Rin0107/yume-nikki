@@ -5,8 +5,8 @@
 // 見本 (案 D の日記): カードの上の行 (.day) の左に日付、右に「公開中」。その下に本文 (.body)。日ごとの見出しは置かない。
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
-const pk = vi.hoisted(() => ({ register: vi.fn(), login: vi.fn() }));
-vi.mock("../../../src/passkey", () => pk);
+const pk = vi.hoisted(() => ({ startGoogle: vi.fn(), finishGoogle: vi.fn(async () => false) }));
+vi.mock("../../../src/google", () => pk);
 
 import { render, setup, tab, teardown } from "./app-harness";
 import { prop } from "./v0.7-css";

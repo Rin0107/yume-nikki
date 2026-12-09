@@ -4,8 +4,8 @@
 // 見本 (案 D のアカウント): シートの上に .who (40px の頭の字の丸 .me + ユーザー名)。.rows に「パスキー」の行 (右に「この端末」)。
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
-const pk = vi.hoisted(() => ({ register: vi.fn(), login: vi.fn() }));
-vi.mock("../../../src/passkey", () => pk);
+const pk = vi.hoisted(() => ({ startGoogle: vi.fn(), finishGoogle: vi.fn(async () => false) }));
+vi.mock("../../../src/google", () => pk);
 
 import { click, dialog, render, setup, tab, teardown } from "./app-harness";
 import { prop } from "./v0.7-css";
@@ -36,12 +36,14 @@ test("AC-1: シートの .grab の次が .who。中に頭の字の丸 (.me、飾
   );
 });
 
-test("AC-2: .rows に「パスキー」の行 (押せない div.row、右に「この端末」)", async () => {
+// 2026-12-09 持ち主の決定でログインは Google だけ。「パスキー / この端末」の行は「ログイン / Google」に
+test("AC-2: .rows に「ログイン」の行 (押せない div.row、右に「Google」)", async () => {
   const el = await render();
   const s = await open(el);
-  const row = [...s.querySelectorAll(".rows > .row")].find((r) => r.textContent?.startsWith("パスキー"));
+  const row = [...s.querySelectorAll(".rows > .row")].find((r) => r.textContent?.startsWith("ログイン"));
   expect(row?.tagName).toBe("DIV");
-  expect(row?.querySelector("span")?.textContent).toBe("この端末");
+  expect(row?.querySelector("span")?.textContent).toBe("Google");
+  expect(s.textContent).not.toContain("パスキー");
 });
 
 test("AC-3: .who は横並び、中の .me は 40px の丸", () => {

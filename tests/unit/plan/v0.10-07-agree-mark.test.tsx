@@ -4,8 +4,8 @@
 // はじめの画面と同じ .logo (アイコン) を見出しの上に置く。.field の文は text-wrap: pretty で 1 字だけの行を作らない。
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
-const pk = vi.hoisted(() => ({ register: vi.fn(), login: vi.fn() }));
-vi.mock("../../../src/passkey", () => pk);
+const pk = vi.hoisted(() => ({ startGoogle: vi.fn(), finishGoogle: vi.fn(async () => false) }));
+vi.mock("../../../src/google", () => pk);
 
 import { render, setup, teardown, type World } from "./app-harness";
 import { prop } from "./v0.7-css";

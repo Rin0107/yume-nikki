@@ -5,8 +5,8 @@
 // はじめの画面を main.welcome にし、縦の真ん中に アイコン (ホームに追加のアイコン) → 名前 → 一言 → ボタン。
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
-const pk = vi.hoisted(() => ({ register: vi.fn(), login: vi.fn() }));
-vi.mock("../../../src/passkey", () => pk);
+const pk = vi.hoisted(() => ({ startGoogle: vi.fn(), finishGoogle: vi.fn(async () => false) }));
+vi.mock("../../../src/google", () => pk);
 
 import { render, setup, teardown, type World } from "./app-harness";
 import { prop } from "./v0.7-css";

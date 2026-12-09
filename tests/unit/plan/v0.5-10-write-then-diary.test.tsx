@@ -3,8 +3,8 @@
 // 体験の核 1→2: 書いた夢が、すぐ日記に並ぶ (書いたあと日記を開くと読み直す)。
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
-const pk = vi.hoisted(() => ({ register: vi.fn(), login: vi.fn() }));
-vi.mock("../../../src/passkey", () => pk);
+const pk = vi.hoisted(() => ({ startGoogle: vi.fn(), finishGoogle: vi.fn(async () => false) }));
+vi.mock("../../../src/google", () => pk);
 
 import { button, click, render, setup, tab, teardown, type, type World } from "./app-harness";
 

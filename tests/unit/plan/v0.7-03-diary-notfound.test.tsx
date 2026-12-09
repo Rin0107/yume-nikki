@@ -3,8 +3,8 @@
 // 評価 5 のバグ: 日記で探して何も見つからないとき、一覧がただ空になり「見つかりません」も出ない。
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
-const pk = vi.hoisted(() => ({ register: vi.fn(), login: vi.fn() }));
-vi.mock("../../../src/passkey", () => pk);
+const pk = vi.hoisted(() => ({ startGoogle: vi.fn(), finishGoogle: vi.fn(async () => false) }));
+vi.mock("../../../src/google", () => pk);
 
 import { render, setup, tab, teardown, type } from "./app-harness";
 

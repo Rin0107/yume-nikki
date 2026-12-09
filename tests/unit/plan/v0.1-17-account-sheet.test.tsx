@@ -1,11 +1,11 @@
 // @vitest-environment happy-dom
 // 計画 v0.1 の受け入れテスト (wk が sha256 で固定する。変えない)
 // 持ち主: 日記の右上に自分のユーザー名の頭の字の丸。タップすると下からシート
-// (ユーザー名・地域・ミュートしたユーザー・データをダウンロード・パスキー・アカウントを削除)。規約とポリシーもここから読める。
+// (ユーザー名・地域・ミュートしたユーザー・データをダウンロード・ログイン (Google)・アカウントを削除)。規約とポリシーもここから読める。
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
-const pk = vi.hoisted(() => ({ register: vi.fn(), login: vi.fn() }));
-vi.mock("../../../src/passkey", () => pk);
+const pk = vi.hoisted(() => ({ startGoogle: vi.fn(), finishGoogle: vi.fn(async () => false) }));
+vi.mock("../../../src/google", () => pk);
 
 import { button, click, dialog, render, setup, tab, teardown, type World } from "./app-harness";
 
@@ -62,7 +62,7 @@ test("AC-4: ログアウトで、はじめの画面に戻る", async () => {
   const sheet = await openSheet(el);
   await click(button(sheet, "ログアウト"));
   expect(w.calls).toContain("POST auth/logout");
-  expect(button(el, "はじめる")).toBeDefined();
+  expect(button(el, "Google ではじめる")).toBeDefined();
 });
 
 test("AC-5: アカウントを削除は確かめてから消し、はじめの画面に戻る。止めれば消さない", async () => {
@@ -76,5 +76,5 @@ test("AC-5: アカウントを削除は確かめてから消し、はじめの�
   await click(button(sheet, "アカウントを削除"));
   await click(button(ask(), "削除する"));
   expect(w.calls).toContain("DELETE account");
-  expect(button(el, "はじめる")).toBeDefined();
+  expect(button(el, "Google ではじめる")).toBeDefined();
 });

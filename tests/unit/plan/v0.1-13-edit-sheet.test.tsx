@@ -3,8 +3,8 @@
 // 持ち主: 日記の夢をタップすると下から編集のシートが出て、文の直し・公開範囲の切り替え・消すができる。
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
-const pk = vi.hoisted(() => ({ register: vi.fn(), login: vi.fn() }));
-vi.mock("../../../src/passkey", () => pk);
+const pk = vi.hoisted(() => ({ startGoogle: vi.fn(), finishGoogle: vi.fn(async () => false) }));
+vi.mock("../../../src/google", () => pk);
 
 import { button, click, dialog, render, setup, tab, teardown, type, type World } from "./app-harness";
 

@@ -3,8 +3,8 @@
 // 「日記」の画面を見本 (ui-mock.html の案 D 夜と夜明け、「日記」) の部品で組む。
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
-const pk = vi.hoisted(() => ({ register: vi.fn(), login: vi.fn() }));
-vi.mock("../../../src/passkey", () => pk);
+const pk = vi.hoisted(() => ({ startGoogle: vi.fn(), finishGoogle: vi.fn(async () => false) }));
+vi.mock("../../../src/google", () => pk);
 
 import { render, setup, tab, teardown, type World } from "./app-harness";
 

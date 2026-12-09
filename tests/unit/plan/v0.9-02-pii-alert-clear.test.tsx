@@ -4,8 +4,8 @@
 // 直し始めたら (文を変える・公開範囲を変える) 赤い文は消える。送るのは止めたまま (サーバーに送らない)。
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
-const pk = vi.hoisted(() => ({ register: vi.fn(), login: vi.fn() }));
-vi.mock("../../../src/passkey", () => pk);
+const pk = vi.hoisted(() => ({ startGoogle: vi.fn(), finishGoogle: vi.fn(async () => false) }));
+vi.mock("../../../src/google", () => pk);
 
 import { button, click, render, setup, teardown, type, type World } from "./app-harness";
 

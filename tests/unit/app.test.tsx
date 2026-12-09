@@ -3,8 +3,8 @@ import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
-const pk = vi.hoisted(() => ({ register: vi.fn(), login: vi.fn() }));
-vi.mock("../../src/passkey", () => pk);
+const pk = vi.hoisted(() => ({ startGoogle: vi.fn(), finishGoogle: vi.fn(async () => false) }));
+vi.mock("../../src/google", () => pk);
 
 import { App, today } from "../../src/App";
 
@@ -74,32 +74,52 @@ describe("ログインの前", () => {
     routes.me = () => [401, { error: "ログインしていない" }];
   });
 
-  test("見出しと一言のキャッチと、パスキーで始める・ログインのボタン", async () => {
+  test("見出しと一言のキャッチと、Google ではじめるのボタンだけ (パスキーはない)", async () => {
     const el = await render();
     expect(el.querySelector("h1")?.textContent).toBe("夢日記");
     expect(el.querySelector("h1 + p")?.textContent).toBe("起きてすぐの夢の断片を、10 秒で残す");
-    expect(button(el, "はじめる")).toBeDefined();
-    expect(button(el, "パスキーでログイン")).toBeDefined();
+    expect(button(el, "Google ではじめる")).toBeDefined();
+    expect(el.textContent).not.toContain("パスキー");
   });
 
-  test("はじめる: 名前を聞かず、アプリの名前でパスキーを作り、入る", async () => {
-    pk.register.mockResolvedValue(undefined);
+  test("Google ではじめる: 名前を聞かず、Google の画面へ移る。押しているあいだは押せない", async () => {
+    pk.startGoogle.mockReturnValue(new Promise(() => {}));
     const el = await render();
     expect(el.querySelector("main input")).toBeNull();
-    routes.me = () => [200, { signedIn: true }];
-    await click(button(el, "はじめる"));
-    expect(pk.register).toHaveBeenCalledWith("夢日記");
-    expect(el.querySelector('section[aria-label="書く"]')).not.toBeNull();
+    await click(button(el, "Google ではじめる"));
+    expect(pk.startGoogle).toHaveBeenCalledTimes(1);
+    expect(button(el, "Google ではじめる")?.disabled).toBe(true);
   });
 
-  test("ログインに失敗すれば理由を出す", async () => {
-    pk.login.mockRejectedValue(new Error("パスキーを確かめられない"));
+  test("Google の画面へ移れなければ理由を出し、もう一度押せる", async () => {
+    pk.startGoogle.mockRejectedValue(new Error("Google のログインの準備ができていない"));
     const el = await render();
-    await click(button(el, "パスキーでログイン"));
-    expect(el.querySelector('[role="alert"]')?.textContent).toBe("パスキーを確かめられない");
-    pk.login.mockRejectedValue("文字");
-    await click(button(el, "パスキーでログイン"));
+    await click(button(el, "Google ではじめる"));
+    expect(el.querySelector('[role="alert"]')?.textContent).toBe("Google のログインの準備ができていない");
+    expect(button(el, "Google ではじめる")?.disabled).toBe(false);
+    pk.startGoogle.mockRejectedValue("文字");
+    await click(button(el, "Google ではじめる"));
     expect(el.querySelector('[role="alert"]')?.textContent).toBe("失敗した");
+  });
+
+  test("Google から戻ったら、ログインを済ませてから me を読む", async () => {
+    const order: string[] = [];
+    pk.finishGoogle.mockImplementation(async () => {
+      order.push("finish");
+      routes.me = () => [200, { signedIn: true }];
+      return true;
+    });
+    const el = await render();
+    expect(pk.finishGoogle).toHaveBeenCalledTimes(1);
+    expect(el.querySelector('section[aria-label="書く"]')).not.toBeNull();
+    expect(order).toEqual(["finish"]);
+  });
+
+  test("Google でのログインに失敗したら、はじめの画面に理由を出す", async () => {
+    pk.finishGoogle.mockRejectedValue(new Error("Google でのログインを確かめられない"));
+    const el = await render();
+    expect(el.querySelector('[role="alert"]')?.textContent).toBe("Google でのログインを確かめられない");
+    expect(button(el, "Google ではじめる")).toBeDefined();
   });
 });
 
@@ -108,19 +128,44 @@ describe("ログインのあと", () => {
     const el = await render();
     expect(el.querySelector('section[aria-label="書く"]')).not.toBeNull();
     expect(button(el, "ログアウト")).toBeUndefined();
-    expect(button(el, "はじめる")).toBeUndefined();
+    expect(button(el, "Google ではじめる")).toBeUndefined();
+  });
+
+  test("パスキーのころの人 (Google がまだ) には、アカウントのシートに「Google をつなぐ」", async () => {
+    routes["auth/google"] = () => [200, { linked: false }];
+    const el = await render();
+    const s = await account(el);
+    expect(s.textContent).not.toContain("ログインGoogle");
+    pk.startGoogle.mockRejectedValueOnce(new Error("Google のログインの準備ができていない"));
+    await click(button(s, "Google をつなぐ"));
+    expect(pk.startGoogle).toHaveBeenCalledTimes(1);
+    expect(s.querySelector('[role="alert"]')?.textContent).toBe("Google のログインの準備ができていない");
+    pk.startGoogle.mockRejectedValueOnce("文字");
+    await click(button(s, "Google をつなぐ"));
+    expect(s.querySelector('[role="alert"]')?.textContent).toBe("失敗した");
+  });
+
+  test("Google がつながっていれば (読めなくても)「ログイン / Google」の行だけ", async () => {
+    routes["auth/google"] = () => [200, { linked: true }];
+    let s = await account(await render());
+    expect(button(s, "Google をつなぐ")).toBeUndefined();
+    expect(s.textContent).toContain("ログインGoogle");
+    document.body.replaceChildren();
+    routes["auth/google"] = () => [500, { error: "x" }];
+    s = await account(await render());
+    expect(button(s, "Google をつなぐ")).toBeUndefined();
   });
 
   test("ログアウトで戻る (失敗しても)", async () => {
     let el = await render();
     await click(button(await account(el), "ログアウト"));
     expect(calls).toContain("POST auth/logout");
-    expect(button(el, "はじめる")).toBeDefined();
+    expect(button(el, "Google ではじめる")).toBeDefined();
     document.body.replaceChildren();
     routes["auth/logout"] = () => [500, { error: "x" }];
     el = await render();
     await click(button(await account(el), "ログアウト"));
-    expect(button(el, "はじめる")).toBeDefined();
+    expect(button(el, "Google ではじめる")).toBeDefined();
   });
 
   test("アカウントを削除: 確かめてから消して戻る。やめれば消さない", async () => {
@@ -133,20 +178,20 @@ describe("ログインのあと", () => {
     await click(button(sheet("アカウント"), "アカウントを削除"));
     await click(button(ask(), "削除する"));
     expect(calls).toContain("DELETE account");
-    expect(button(el, "はじめる")).toBeDefined();
+    expect(button(el, "Google ではじめる")).toBeDefined();
     document.body.replaceChildren();
     // 失敗したら戻らず、シートに知らせる (消えたと思わせない)
     routes.account = () => [500, { error: "x" }];
     el = await render();
     await click(button(await account(el), "アカウントを削除"));
     await click(button(ask(), "削除する"));
-    expect(button(el, "はじめる")).toBeUndefined();
+    expect(button(el, "Google ではじめる")).toBeUndefined();
     expect(sheet("アカウント").querySelector('[role="alert"]')?.textContent).toBe("削除できませんでした");
     // もう一度押すと知らせを消してやり直し、ログインが切れていたら (401) はじめの画面に戻る
     routes.account = () => [401, { error: "ログインしていない" }];
     await click(button(sheet("アカウント"), "アカウントを削除"));
     await click(button(ask(), "削除する"));
-    expect(button(el, "はじめる")).toBeDefined();
+    expect(button(el, "Google ではじめる")).toBeDefined();
   });
 
   test("アカウントのシートは「閉じる」と幕で閉じ、シートの中を押しても閉じない", async () => {
@@ -268,7 +313,7 @@ describe("同意", () => {
         : [500, { error: "読めなかった" }];
     const el = await render();
     expect(el.querySelector('[role="alert"]')).not.toBeNull();
-    expect(button(el, "はじめる")).toBeUndefined();
+    expect(button(el, "Google ではじめる")).toBeUndefined();
     ok = true;
     await click(button(el, "もう一度読む"));
     expect(el.querySelector('section[aria-label="書く"]')).not.toBeNull();

@@ -1,2 +1,2 @@
 /** 利用規約とプライバシーポリシーの版。文を変えたら 1 上げる (同意をもう一度もらう) */
-export const TERMS_VERSION = 1;
+export const TERMS_VERSION = 2; // 2: ログインを Google だけにした (2026-12-09)

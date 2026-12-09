@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { z } from "zod";
 import { api, ApiError, type Profile } from "./client";
 import { Confirm } from "./Confirm";
+import { startGoogle } from "./google";
 import { LegalLinks } from "./Legal";
 import { REGIONS } from "./regions";
 import { load, save } from "./storage";
@@ -26,6 +27,16 @@ export function AccountSheet({
 }) {
   const [error, setError] = useState(false);
   const [region, setRegion] = useState(loadRegion);
+  // パスキーのころの人だけ「Google をつなぐ」(ログインは Google だけ、2026-12-09)。読めなければ出さない
+  const [linked, setLinked] = useState(true);
+  const [linkError, setLinkError] = useState("");
+  useEffect(() => {
+    api.googleLinked().then(setLinked, () => setLinked(true));
+  }, []);
+  const link = () => {
+    setLinkError("");
+    startGoogle().catch((e: unknown) => setLinkError(e instanceof Error ? e.message : "失敗した"));
+  };
   const ref = useRef<HTMLDivElement>(null);
   useSheet(ref, onClose);
   const changeRegion = (id: string) => {
@@ -77,9 +88,15 @@ export function AccountSheet({
             <a href="/api/export" download="yume-nikki.json">
               データをダウンロード
             </a>
-            <div className="row">
-              パスキー<span>この端末</span>
-            </div>
+            {linked ? (
+              <div className="row">
+                ログイン<span>Google</span>
+              </div>
+            ) : (
+              <button type="button" onClick={link}>
+                Google をつなぐ
+              </button>
+            )}
             <Mutes />
             <button type="button" onClick={logout}>
               ログアウト
@@ -91,6 +108,11 @@ export function AccountSheet({
           {error && (
             <span role="alert" className="notice">
               削除できませんでした
+            </span>
+          )}
+          {linkError && (
+            <span role="alert" className="notice">
+              {linkError}
             </span>
           )}
           <LegalLinks />
