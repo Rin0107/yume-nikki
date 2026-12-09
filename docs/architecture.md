@@ -25,26 +25,25 @@
 
 ## API
 
-| 方法         | 道                           | 中身                                                                                                                                                   |
-| ------------ | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| POST         | `/api/auth/register/options` | `{displayName?}` → `{challengeId, options}`                                                                                                            |
-| POST         | `/api/auth/register/verify`  | `{challengeId, response}` → Cookie                                                                                                                     |
-| POST         | `/api/auth/login/options`    | → `{challengeId, options}`                                                                                                                             |
-| POST         | `/api/auth/login/verify`     | `{challengeId, response}` → Cookie                                                                                                                     |
-| POST         | `/api/auth/logout`           | Cookie を消す                                                                                                                                          |
-| GET          | `/api/me`                    | `{signedIn: true}` か 401                                                                                                                              |
-| DELETE       | `/api/account`               | アカウントと全データを消す                                                                                                                             |
-| GET          | `/api/profile`               | `{handle, agreedVersion, termsVersion}` (なければランダムなユーザー名で作る。利用者 ID は返さない)                                                     |
-| PATCH        | `/api/profile`               | `{handle(1〜20 字・改行なし)}` → `{ok: true}` (ユーザー名を変える。個人が分かることは 400・ほかの人が使っていれば 409)                                 |
-| POST         | `/api/agree`                 | `{version}` (今の規約の版だけ) → `{ok: true}`                                                                                                          |
-| GET/POST     | `/api/dreams`                | 一覧 / `{body(1〜500 字), dreamtOn, isPublic}` (同意が要る・個人が分かることは 400・1 時間に 30 件で 429)                                              |
-| PATCH/DELETE | `/api/dreams/:id`            | `{body?, isPublic?}` (同意と個人情報の検査は同じ) / 消す (付いたスタンプ・通報も)                                                                      |
-| POST         | `/api/dreams/:id/stamps`     | `{kind: seen\|scary\|odd\|nice}` → `{ok: true, on}` (公開の夢だけ。もう一度で外れる。同意が要る・1 時間に 120 回で 429)                                |
-| POST         | `/api/dreams/:id/report`     | 通報 → `{ok: true}` (公開の夢だけ。3 人で非表示。1 時間に 30 回で 429。誰が通報したかは書いた人に出さない)                                             |
-| POST         | `/api/dreams/:id/mute`       | その夢を書いた人をミュート → `{ok: true}` (公開の夢だけ。自分は 400・1000 人まで・1 時間に 30 回で 429)                                                |
-| GET/DELETE   | `/api/mutes`                 | 自分がミュートした人 `{mutes: [{handle}]}` / `{handle}` で外す                                                                                         |
-| GET          | `/api/feed?before=`          | 新着の流れ。公開の夢を新しい順に 50 件 `{dreams: [{id, body, dreamtOn, handle, createdAt, stamps, mine}]}` (before はミリ秒。ミュートした人は出さない) |
-| GET          | `/api/export`                | 自分のユーザー名と夢 (非公開も) の JSON `{handle, dreams}`                                                                                             |
+| 方法         | 道                        | 中身                                                                                                                                                   |
+| ------------ | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| POST         | `/api/auth/google/start`  | → `{url}` (Google の画面。state と nonce は D1 に 5 分)                                                                                                |
+| POST         | `/api/auth/google/finish` | `{state, idToken}` → Cookie (id_token を Google の公開鍵で確かめる)                                                                                    |
+| GET          | `/api/auth/google`        | → `{linked}` (パスキーのころの人に「Google をつなぐ」を出すため)                                                                                       |
+| POST         | `/api/auth/logout`        | Cookie を消す                                                                                                                                          |
+| GET          | `/api/me`                 | `{signedIn: true}` か 401                                                                                                                              |
+| DELETE       | `/api/account`            | アカウントと全データを消す                                                                                                                             |
+| GET          | `/api/profile`            | `{handle, agreedVersion, termsVersion}` (なければランダムなユーザー名で作る。利用者 ID は返さない)                                                     |
+| PATCH        | `/api/profile`            | `{handle(1〜20 字・改行なし)}` → `{ok: true}` (ユーザー名を変える。個人が分かることは 400・ほかの人が使っていれば 409)                                 |
+| POST         | `/api/agree`              | `{version}` (今の規約の版だけ) → `{ok: true}`                                                                                                          |
+| GET/POST     | `/api/dreams`             | 一覧 / `{body(1〜500 字), dreamtOn, isPublic}` (同意が要る・個人が分かることは 400・1 時間に 30 件で 429)                                              |
+| PATCH/DELETE | `/api/dreams/:id`         | `{body?, isPublic?}` (同意と個人情報の検査は同じ) / 消す (付いたスタンプ・通報も)                                                                      |
+| POST         | `/api/dreams/:id/stamps`  | `{kind: seen\|scary\|odd\|nice}` → `{ok: true, on}` (公開の夢だけ。もう一度で外れる。同意が要る・1 時間に 120 回で 429)                                |
+| POST         | `/api/dreams/:id/report`  | 通報 → `{ok: true}` (公開の夢だけ。3 人で非表示。1 時間に 30 回で 429。誰が通報したかは書いた人に出さない)                                             |
+| POST         | `/api/dreams/:id/mute`    | その夢を書いた人をミュート → `{ok: true}` (公開の夢だけ。自分は 400・1000 人まで・1 時間に 30 回で 429)                                                |
+| GET/DELETE   | `/api/mutes`              | 自分がミュートした人 `{mutes: [{handle}]}` / `{handle}` で外す                                                                                         |
+| GET          | `/api/feed?before=`       | 新着の流れ。公開の夢を新しい順に 50 件 `{dreams: [{id, body, dreamtOn, handle, createdAt, stamps, mine}]}` (before はミリ秒。ミュートした人は出さない) |
+| GET          | `/api/export`             | 自分のユーザー名と夢 (非公開も) の JSON `{handle, dreams}`                                                                                             |
 
 GET 以外は `Origin` が `env.ORIGIN` と同じときだけ。応答は `Cache-Control: private, no-store`。
 書く API (POST/PATCH `/api/dreams`・stamps・report・mute) は同意の確認が先 (403)。同意していない人には、形の検査・回数の上限の結果も返さない。消す・読む・同意は同意の前でもできる。
