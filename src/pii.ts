@@ -26,12 +26,12 @@ export function visibleText(s: string): string {
 export function findPersonalInfo(text: string): PiiKind | null {
   // 先に見えない書式の字 (Cf) を消す (090 と 1234 のあいだのゼロ幅の空白→0901234)。挟んで検査をすり抜けられないように
   // 全角を半角にそろえ、区切りに使うダッシュの仲間と長音を - にそろえてから調べる (０９０ー１２３４→090-1234)
-  // 数字と数字のあいだの区切りの記号 (中黒・ドット・波ダッシュ・スラッシュ・下線・読点) も - にそろえる (090・1234→090-1234)
+  // 数字と数字のあいだの記号・句読点 (Unicode の P と S。中黒・ドットの仲間・波ダッシュ・スラッシュ・★ など) も - にそろえる
   const s = text
     .replace(/\p{Cf}/gu, "")
     .normalize("NFKC")
     .replace(DASHES, "-")
-    .replace(/(?<=\d)\s*[・･.~〜/_,、]\s*(?=\d)/g, "-");
+    .replace(/(?<=\d)\s*[\p{P}\p{S}]\s*(?=\d)/gu, "-");
   if (MAIL.test(s)) return "メールアドレス";
   if (URL_LIKE.test(s)) return "URL";
   if ((s.match(PHONE_CANDIDATE) ?? []).some(isPhone)) return "電話番号";
