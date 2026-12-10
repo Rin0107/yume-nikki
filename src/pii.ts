@@ -41,7 +41,19 @@ export function findPersonalInfo(text: string): PiiKind | null {
   return null;
 }
 
-const KANJI: Record<string, string> = { "〇": "0", 零: "0", 一: "1", 二: "2", 三: "3", 四: "4", 五: "5", 六: "6", 七: "7", 八: "8", 九: "9" };
+const KANJI: Record<string, string> = {
+  〇: "0",
+  零: "0",
+  一: "1",
+  二: "2",
+  三: "3",
+  四: "4",
+  五: "5",
+  六: "6",
+  七: "7",
+  八: "8",
+  九: "9",
+};
 
 // 漢数字と、0・8・9 の読みを数字に直す。電話番号を探すときだけに使う (住所などの検査には使わない)
 export function kanjiDigits(s: string): string {
