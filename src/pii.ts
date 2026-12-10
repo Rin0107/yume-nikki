@@ -35,7 +35,20 @@ export function findPersonalInfo(text: string): PiiKind | null {
   if (MAIL.test(s)) return "メールアドレス";
   if (URL_LIKE.test(s)) return "URL";
   if ((s.match(PHONE_CANDIDATE) ?? []).some(isPhone)) return "電話番号";
+  if ((kanjiDigits(s).match(PHONE_CANDIDATE) ?? []).some(isPhone)) return "電話番号";
   if (SNS.some((r) => r.test(s))) return "SNS の ID";
   if (ADDRESS.some((r) => r.test(s))) return "住所";
   return null;
+}
+
+const KANJI: Record<string, string> = { "〇": "0", 零: "0", 一: "1", 二: "2", 三: "3", 四: "4", 五: "5", 六: "6", 七: "7", 八: "8", 九: "9" };
+
+// 漢数字と、0・8・9 の読みを数字に直す。電話番号を探すときだけに使う (住所などの検査には使わない)
+export function kanjiDigits(s: string): string {
+  return s
+    .replace(/[〇零一二三四五六七八九]/g, (c) => KANJI[c] ?? c)
+    .replace(/ゼロ|レイ|マル/g, "0")
+    .replace(/キュ[ウ-]/g, "9")
+    .replace(/ハチ/g, "8")
+    .replace(/(?<=\d)\s*[の\p{P}\p{S}]\s*(?=\d)/gu, "-");
 }
